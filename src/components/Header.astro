@@ -2,6 +2,8 @@
 import { siteConfig } from "../config/site";
 import {
   getLocalizedPath,
+  getOtherLocale,
+  languageTags,
   useTranslations,
   type Locale,
 } from "../i18n/utils";
@@ -13,109 +15,140 @@ interface Props {
 
 const { locale, path } = Astro.props;
 const t = useTranslations(locale);
+const otherLocale = getOtherLocale(locale);
 
 const navItems = [
-  { key: "home", href: "/" },
-  { key: "portfolio", href: "/portfolio" },
-  { key: "about", href: "/about" },
-  { key: "contact", href: "/contact" },
-];
+  { key: "nav.home", path: "/" },
+  { key: "nav.portfolio", path: "/portfolio" },
+  { key: "nav.about", path: "/about" },
+  { key: "nav.contact", path: "/contact" },
+] as const;
+
+/** "page" for the current page, "true" for the section it belongs to. */
+function getCurrent(itemPath: string) {
+  if (path === itemPath) return "page";
+  const isPhoto = path.startsWith("/portfolio/") || path.startsWith("/photo/");
+  return itemPath === "/portfolio" && isPhoto ? "true" : undefined;
+}
 ---
 
 <header class="site-header">
   <div class="container header-inner">
-    <a class="logo" href={getLocalizedPath("/", locale)}>{siteConfig.name}</a>
+    <a class="logo" href={getLocalizedPath("/", locale)}>{siteConfig.brand}</a>
 
-    <button
-      id="menu-toggle"
-      class="menu-toggle"
-      aria-expanded="false"
-      aria-controls="nav-panel"
-    >
-      <span class="visually-hidden">{t("nav.menuToggle")}</span>
-      <span class="menu-toggle-icon" aria-hidden="true"></span>
-    </button>
+    <nav id="main-nav" class="main-nav" aria-label={t("nav.label")}>
+      <ul>
+        {navItems.map((item) => (
+          <li>
+            <a href={getLocalizedPath(item.path, locale)} aria-current={getCurrent(item.path)}>
+              {t(item.key)}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </nav>
 
-    <div id="nav-panel" class="nav-panel">
-      <nav aria-label="Primary">
-        <ul class="nav-list">
-          {navItems.map((item) => (
-            <li>
-              <a
-                href={getLocalizedPath(item.href, locale)}
-                aria-current={path === item.href ? "page" : undefined}
-              >
-                {t(`nav.${item.key}`)}
-              </a>
-            </li>
-          ))}
-        </ul>
-      </nav>
+    <div class="header-controls">
+      <a
+        id="language-link"
+        class="language-link"
+        href={getLocalizedPath(path, otherLocale)}
+        lang={languageTags[otherLocale]}
+        hreflang={languageTags[otherLocale]}
+        data-locale={otherLocale}
+      >
+        {t("language.switchTo")}
+      </a>
 
-      <div class="header-controls">
-        <details class="lang-switch">
-          <summary>{t(`language.${locale}`)}</summary>
-          <ul>
-            <li>
-              <a href={getLocalizedPath(path, "en")} lang="en">{t("language.en")}</a>
-            </li>
-            <li>
-              <a href={getLocalizedPath(path, "zh-tw")} lang="zh-TW">{t("language.zh-tw")}</a>
-            </li>
-          </ul>
-        </details>
+      <button
+        id="theme-toggle"
+        class="icon-button"
+        type="button"
+        data-label-to-dark={t("theme.toDark")}
+        data-label-to-light={t("theme.toLight")}
+        aria-label={t("theme.toDark")}
+      >
+        <svg class="icon-sun" aria-hidden="true" viewBox="0 0 24 24" width="20" height="20">
+          <circle cx="12" cy="12" r="4" fill="currentColor"></circle>
+          <path
+            d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"></path>
+        </svg>
+        <svg class="icon-moon" aria-hidden="true" viewBox="0 0 24 24" width="20" height="20">
+          <path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z" fill="currentColor"></path>
+        </svg>
+      </button>
 
-        <button id="theme-toggle" class="theme-toggle" type="button">
-          <span class="visually-hidden" id="theme-toggle-label">{t("theme.toggleToDark")}</span>
-          <svg class="icon-sun" aria-hidden="true" viewBox="0 0 24 24" width="20" height="20">
-            <circle cx="12" cy="12" r="4" fill="currentColor" />
-            <g stroke="currentColor" stroke-width="2" stroke-linecap="round">
-              <path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1" />
-            </g>
-          </svg>
-          <svg class="icon-moon" aria-hidden="true" viewBox="0 0 24 24" width="20" height="20">
-            <path
-              d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z"
-              fill="currentColor"
-            />
-          </svg>
-        </button>
-      </div>
+      <button
+        id="menu-toggle"
+        class="icon-button menu-toggle"
+        type="button"
+        aria-expanded="false"
+        aria-controls="main-nav"
+        aria-label={t("nav.menuToggle")}
+      >
+        <svg aria-hidden="true" viewBox="0 0 24 24" width="24" height="24">
+          <path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2"></path>
+        </svg>
+      </button>
     </div>
   </div>
 </header>
 
 <script>
-  const menuToggle = document.getElementById("menu-toggle");
-  const navPanel = document.getElementById("nav-panel");
+  function remember(key: string, value: string) {
+    try {
+      localStorage.setItem(key, value);
+    } catch {
+      // Storage can be blocked. The choice then lasts for this page only.
+    }
+  }
+
+  const menuToggle = document.querySelector<HTMLButtonElement>("#menu-toggle");
+  const nav = document.querySelector<HTMLElement>("#main-nav");
+
+  function setMenuOpen(isOpen: boolean) {
+    nav?.classList.toggle("is-open", isOpen);
+    menuToggle?.setAttribute("aria-expanded", String(isOpen));
+  }
 
   menuToggle?.addEventListener("click", () => {
-    const isOpen = navPanel?.classList.toggle("is-open");
-    menuToggle.setAttribute("aria-expanded", isOpen ? "true" : "false");
+    setMenuOpen(menuToggle.getAttribute("aria-expanded") !== "true");
+  });
+  document.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape" || menuToggle?.getAttribute("aria-expanded") !== "true") return;
+    setMenuOpen(false);
+    menuToggle.focus();
   });
 
-  const themeToggle = document.getElementById("theme-toggle");
-  const themeToggleLabel = document.getElementById("theme-toggle-label");
-  const toDarkText = themeToggleLabel?.textContent ?? "Switch to dark mode";
+  const themeToggle = document.querySelector<HTMLButtonElement>("#theme-toggle");
+  const root = document.documentElement;
 
-  function syncThemeToggleLabel() {
-    const current = document.documentElement.getAttribute("data-theme");
-    if (themeToggleLabel) {
-      themeToggleLabel.textContent = current === "dark" ? "Switch to light mode" : toDarkText;
-    }
+  function updateThemeLabel() {
+    const { labelToDark = "", labelToLight = "" } = themeToggle?.dataset ?? {};
     themeToggle?.setAttribute(
-      "aria-pressed",
-      current === "dark" ? "true" : "false"
+      "aria-label",
+      root.dataset.theme === "dark" ? labelToLight : labelToDark
     );
   }
-  syncThemeToggleLabel();
 
   themeToggle?.addEventListener("click", () => {
-    const current = document.documentElement.getAttribute("data-theme");
-    const next = current === "dark" ? "light" : "dark";
-    document.documentElement.setAttribute("data-theme", next);
-    localStorage.setItem("theme", next);
-    syncThemeToggleLabel();
+    const theme = root.dataset.theme === "dark" ? "light" : "dark";
+    root.dataset.theme = theme;
+    document
+      .querySelector('meta[name="theme-color"]')
+      ?.setAttribute("content", theme === "dark" ? "#121212" : "#ffffff");
+    remember("theme", theme);
+    updateThemeLabel();
+  });
+  updateThemeLabel();
+
+  // BaseLayout reads this on the next visit.
+  const languageLink = document.querySelector<HTMLAnchorElement>("#language-link");
+  languageLink?.addEventListener("click", () => {
+    remember("language", languageLink.dataset.locale ?? "");
   });
 </script>
 
@@ -131,151 +164,117 @@ const navItems = [
   .header-inner {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    padding-block: var(--space-2);
+    min-height: 64px;
   }
 
   .logo {
+    margin-right: auto;
+    padding-block: var(--space-1);
     font-weight: 600;
-    font-size: 1.1rem;
     letter-spacing: 0.02em;
+    white-space: nowrap;
   }
 
-  .menu-toggle {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 44px;
-    height: 44px;
-    border: none;
-    background: transparent;
-    cursor: pointer;
-  }
-
-  .menu-toggle-icon,
-  .menu-toggle-icon::before,
-  .menu-toggle-icon::after {
-    display: block;
-    width: 22px;
-    height: 2px;
-    background: var(--color-text);
-    position: relative;
-  }
-
-  .menu-toggle-icon::before {
-    content: "";
-    position: absolute;
-    top: -7px;
-  }
-
-  .menu-toggle-icon::after {
-    content: "";
-    position: absolute;
-    top: 7px;
-  }
-
-  .nav-panel {
+  .main-nav {
     display: none;
     position: absolute;
     inset-inline: 0;
     top: 100%;
+    padding: var(--space-1) var(--space-2) var(--space-2);
     background: var(--color-bg);
     border-bottom: 1px solid var(--color-border);
-    padding: var(--space-2);
   }
 
-  .nav-panel.is-open {
+  .main-nav.is-open {
     display: block;
   }
 
-  .nav-list {
+  .main-nav ul {
     list-style: none;
-    margin: 0 0 var(--space-2);
+    margin: 0;
     padding: 0;
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-1);
   }
 
-  .nav-list a {
+  .main-nav a {
     display: block;
-    padding: var(--space-1) 0;
+    padding-block: 0.6rem;
   }
 
-  .nav-list a[aria-current="page"] {
+  .main-nav a[aria-current] {
     font-weight: 600;
     text-decoration: underline;
+    text-underline-offset: 0.3em;
   }
 
-  .header-controls {
+  .header-controls,
+  .language-link {
     display: flex;
     align-items: center;
-    gap: var(--space-2);
   }
 
-  .lang-switch summary {
-    cursor: pointer;
-    list-style: none;
-    padding: var(--space-1) 0;
+  .language-link {
+    min-height: 44px;
+    padding-inline: var(--space-1);
+    white-space: nowrap;
   }
 
-  .lang-switch summary::-webkit-details-marker {
-    display: none;
-  }
-
-  .lang-switch ul {
-    list-style: none;
-    margin: var(--space-1) 0 0;
-    padding: 0;
-  }
-
-  .lang-switch a {
-    display: block;
-    padding: var(--space-1) 0;
-  }
-
-  .theme-toggle {
-    width: 44px;
-    height: 44px;
+  .icon-button {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    border: 1px solid var(--color-border);
-    border-radius: 50%;
+    width: 40px;
+    height: 44px;
+    padding: 0;
+    border: none;
     background: transparent;
-    color: var(--color-text);
+    color: inherit;
     cursor: pointer;
   }
 
-  .icon-moon {
+  .language-link:hover,
+  .icon-button:hover,
+  .main-nav a:hover {
+    color: var(--color-text-muted);
+  }
+
+  /* The icon shows the mode a click switches to. */
+  .icon-sun,
+  :global([data-theme="dark"]) .icon-moon {
     display: none;
   }
 
   :global([data-theme="dark"]) .icon-sun {
-    display: none;
-  }
-
-  :global([data-theme="dark"]) .icon-moon {
     display: block;
   }
 
+  @media (min-width: 375px) {
+    .logo {
+      font-size: 1.1rem;
+    }
+
+    .icon-button {
+      width: 44px;
+    }
+  }
+
   @media (min-width: 768px) {
+    .header-inner {
+      gap: var(--space-3);
+    }
+
     .menu-toggle {
       display: none;
     }
 
-    .nav-panel {
-      display: flex;
+    .main-nav {
+      display: block;
       position: static;
-      border-bottom: none;
       padding: 0;
-      align-items: center;
-      gap: var(--space-4);
+      border: none;
     }
 
-    .nav-list {
-      flex-direction: row;
-      margin: 0;
+    .main-nav ul {
+      display: flex;
       gap: var(--space-3);
     }
   }

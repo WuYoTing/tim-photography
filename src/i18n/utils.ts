@@ -5,66 +5,58 @@ export const locales = ["en", "zh-tw"] as const;
 export type Locale = (typeof locales)[number];
 export const defaultLocale: Locale = "en";
 
-const dictionaries: Record<Locale, typeof en> = {
-  en,
-  "zh-tw": zhTw,
-};
+/** The value for `lang` and `hreflang` attributes. */
+export const languageTags: Record<Locale, string> = { en: "en", "zh-tw": "zh-TW" };
 
-export function getLocaleFromUrl(url: URL): Locale {
-  const [, maybeLocale] = url.pathname.split("/");
-  if (maybeLocale === "zh-tw") return "zh-tw";
-  return defaultLocale;
+/** The language the switch in the header leads to. */
+export function getOtherLocale(locale: Locale): Locale {
+  return locale === "en" ? "zh-tw" : "en";
 }
 
-function getByPath(obj: Record<string, unknown>, path: string): string {
-  const value = path
-    .split(".")
-    .reduce<unknown>(
-      (acc, key) =>
-        typeof acc === "object" && acc !== null
-          ? (acc as Record<string, unknown>)[key]
-          : undefined,
-      obj
-    );
-  return typeof value === "string" ? value : path;
-}
+type Dictionary = typeof en;
+type KeysOf<T, Prefix extends string = ""> = {
+  [Key in keyof T & string]: T[Key] extends string
+    ? `${Prefix}${Key}`
+    : KeysOf<T[Key], `${Prefix}${Key}.`>;
+}[keyof T & string];
+
+/** Every key in en.json, such as "nav.home". A typo or a missing translation fails `npm run check`. */
+export type TranslationKey = KeysOf<Dictionary>;
+
+const dictionaries: Record<Locale, Dictionary> = { en, "zh-tw": zhTw };
 
 export function useTranslations(locale: Locale) {
-  const dict = dictionaries[locale];
-  return function t(key: string, vars?: Record<string, string | number>): string {
-    let text = getByPath(dict, key);
-    if (vars) {
-      for (const [name, value] of Object.entries(vars)) {
-        text = text.replace(`{${name}}`, String(value));
-      }
+  return function t(key: TranslationKey, vars: Record<string, string | number> = {}): string {
+    let text = key
+      .split(".")
+      .reduce<unknown>(
+        (value, part) => (value as Record<string, unknown>)[part],
+        dictionaries[locale]
+      ) as string;
+    for (const [name, value] of Object.entries(vars)) {
+      text = text.replaceAll(`{${name}}`, String(value));
     }
     return text;
   };
 }
 
-/** Strips the locale prefix (if any) from a pathname, returning the locale-agnostic path. */
-export function stripLocalePrefix(pathname: string): string {
-  const parts = pathname.split("/");
-  if (parts[1] === "zh-tw") {
-    const rest = parts.slice(2).join("/");
-    return `/${rest}`;
-  }
-  return pathname;
-}
-
-/** Builds the equivalent path for the given locale from a locale-agnostic path (e.g. "/portfolio"), prefixed with the site's configured base path. */
+/**
+ * Turns a path such as "/portfolio" into the URL for one language, including the site's base path.
+ * It always ends in a slash: GitHub Pages redirects URLs without one, which costs a round trip and
+ * makes canonical links point at a redirect.
+ */
 export function getLocalizedPath(path: string, locale: Locale): string {
   const base = import.meta.env.BASE_URL.replace(/\/$/, "");
-  const cleanPath = path === "/" ? "" : path;
-  const localePath = locale === defaultLocale ? cleanPath : `/zh-tw${cleanPath}`;
-  return `${base}${localePath || "/"}`;
+  const prefix = locale === defaultLocale ? "" : `/${locale}`;
+  return `${base}${prefix}${path.replace(/\/$/, "")}/`;
 }
 
-/** Picks the string matching the current locale out of a { en, "zh-TW": ... } localized object. */
-export function pickLocalized(
-  value: { en: string; "zh-TW"?: string },
-  locale: Locale
-): string {
-  if (locale === "zh-tw") return value["zh-TW"] ?? value.en;
-  return value.en;
+/** The same path as a full https:// URL, for search engines and share previews. */
+export function getAbsoluteUrl(path: string): string {
+  return new URL(path, import.meta.env.SITE).href;
+}
+
+/** Picks the text for the current language out of a { en, "zh-TW" } pair. */
+export function pickLocalized(value: { en: string; "zh-TW": string }, locale: Locale): string {
+  return locale === "zh-tw" ? value["zh-TW"] : value.en;
 }

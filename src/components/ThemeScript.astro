@@ -1,0 +1,21 @@
+---
+// Runs in <head>, before anything is drawn, so a dark-mode visitor never sees a white flash.
+---
+
+<meta name="theme-color" content="#ffffff" />
+<script is:inline>
+  (function () {
+    var theme = null;
+    try {
+      theme = localStorage.getItem("theme");
+    } catch {
+      // Storage can be blocked. Follow the system setting instead.
+    }
+    if (theme !== "dark" && theme !== "light") {
+      theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+    }
+    document.documentElement.dataset.theme = theme;
+    document.querySelector('meta[name="theme-color"]').content =
+      theme === "dark" ? "#121212" : "#ffffff";
+  })();
+</script>

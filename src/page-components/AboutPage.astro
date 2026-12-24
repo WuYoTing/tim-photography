@@ -1,9 +1,10 @@
 ---
 import { Picture } from "astro:assets";
-import BaseLayout from "../layouts/BaseLayout.astro";
-import { useTranslations, type Locale } from "../i18n/utils";
-import { getOgImagePath } from "../utils/og-image";
 import profileImage from "../assets/profile.jpg";
+import { siteConfig } from "../config/site";
+import { getLocalizedPath, pickLocalized, useTranslations, type Locale } from "../i18n/utils";
+import BaseLayout from "../layouts/BaseLayout.astro";
+import { PROFILE_SHARE_IMAGE } from "../utils/images";
 
 interface Props {
   locale: Locale;
@@ -11,27 +12,16 @@ interface Props {
 
 const { locale } = Astro.props;
 const t = useTranslations(locale);
-
-const ogImage = await getOgImagePath(profileImage);
-
-const titleByLocale: Record<Locale, string> = {
-  en: "About — Wu You Ting Photography",
-  "zh-tw": "關於我 — Wu You Ting Photography",
-};
-const descriptionByLocale: Record<Locale, string> = {
-  en: "Wu You Ting is a photographer based in Taipei, Taiwan.",
-  "zh-tw": "吳有廷是一位台北的攝影師。",
-};
 ---
 
 <BaseLayout
-  title={titleByLocale[locale]}
-  description={descriptionByLocale[locale]}
+  title={t("about.title")}
+  description={t("about.description")}
   locale={locale}
   path="/about"
-  ogImage={ogImage}
+  shareImage={{ name: PROFILE_SHARE_IMAGE, alt: t("about.portraitAlt") }}
 >
-  <section class="container about-page">
+  <div class="container page">
     <h1>{t("about.heading")}</h1>
 
     <div class="about-layout">
@@ -39,36 +29,38 @@ const descriptionByLocale: Record<Locale, string> = {
         class="about-portrait protected-image"
         src={profileImage}
         alt={t("about.portraitAlt")}
-        formats={["avif", "webp"]}
+        formats={["avif"]}
         width={800}
-        height={1067}
+        widths={[400, 600, 800]}
+        sizes="(min-width: 768px) 380px, 100vw"
         loading="eager"
+        fetchpriority="high"
       />
 
       <div class="about-copy">
         <p>{t("about.bioParagraph1")}</p>
         <p>{t("about.bioParagraph2")}</p>
         <p>{t("about.bioParagraph3")}</p>
+        <p>
+          {t("about.bioParagraph4")}{" "}
+          <a class="text-link" href={getLocalizedPath("/contact", locale)}>
+            {t("about.contactLink")}
+          </a>
+        </p>
+
+        <h2>{t("about.venuesHeading")}</h2>
+        <ul>
+          {siteConfig.venues.map((venue) => <li>{pickLocalized(venue, locale)}</li>)}
+        </ul>
 
         <h2>{t("about.gearHeading")}</h2>
         <p>{t("about.gearText")}</p>
       </div>
     </div>
-  </section>
+  </div>
 </BaseLayout>
 
-<script>
-  document.querySelectorAll<HTMLImageElement>(".protected-image").forEach((img) => {
-    img.addEventListener("contextmenu", (e) => e.preventDefault());
-    img.addEventListener("dragstart", (e) => e.preventDefault());
-  });
-</script>
-
 <style>
-  .about-page {
-    padding-block: var(--space-4) var(--space-6);
-  }
-
   .about-layout {
     display: grid;
     gap: var(--space-3);
@@ -79,16 +71,31 @@ const descriptionByLocale: Record<Locale, string> = {
     width: 100%;
     max-width: 420px;
     height: auto;
-    object-fit: cover;
   }
 
   .about-copy {
     max-width: 640px;
   }
 
+  .about-copy > p:first-child {
+    margin-top: 0;
+  }
+
+  h2 {
+    margin: var(--space-4) 0 var(--space-1);
+    font-size: 1.25rem;
+  }
+
+  ul {
+    columns: 2;
+    margin: 0;
+    padding-left: 1.1em;
+  }
+
   @media (min-width: 768px) {
     .about-layout {
       grid-template-columns: 380px 1fr;
+      gap: var(--space-5);
       align-items: start;
     }
   }

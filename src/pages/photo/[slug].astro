@@ -1,0 +1,17 @@
+---
+import PhotoPage from "../../page-components/PhotoPage.astro";
+import { getPhotos, type Photo } from "../../utils/photos";
+
+export async function getStaticPaths() {
+  const photos = await getPhotos();
+  return photos.map((photo) => ({ params: { slug: photo.slug }, props: { photo } }));
+}
+
+interface Props {
+  photo: Photo;
+}
+
+const { photo } = Astro.props;
+---
+
+<PhotoPage photo={photo} locale="en" />

@@ -1,4 +1,5 @@
 ---
+import { siteConfig } from "../config/site";
 import { useTranslations, type Locale } from "../i18n/utils";
 
 interface Props {
@@ -9,192 +10,298 @@ const { locale } = Astro.props;
 const t = useTranslations(locale);
 ---
 
-<div id="lightbox" class="lightbox" hidden role="dialog" aria-modal="true" aria-label="Photo viewer">
-  <button id="lightbox-close" class="lightbox-close" type="button">
-    <span class="visually-hidden">{t("lightbox.close")}</span>
+{/* <dialog> keeps keyboard focus inside, blocks the page behind it and closes on Escape. */}
+<dialog id="lightbox" class="lightbox" aria-label={t("lightbox.label")} data-brand={siteConfig.brand}>
+  <p class="count"></p>
+  <button class="close" type="button" aria-label={t("lightbox.close")}>
     <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
-      <path d="M5 5l14 14M19 5L5 19" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+      <path d="M5 5l14 14M19 5L5 19" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path>
     </svg>
   </button>
-
-  <button id="lightbox-prev" class="lightbox-nav lightbox-prev" type="button">
-    <span class="visually-hidden">{t("lightbox.prev")}</span>
+  <button class="prev" type="button" aria-label={t("lightbox.prev")}>
     <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true">
-      <path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+      <path
+        d="M15 5l-7 7 7 7"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"></path>
     </svg>
   </button>
-
-  <figure class="lightbox-figure">
-    <img id="lightbox-image" alt="" />
-    <figcaption id="lightbox-caption"></figcaption>
-  </figure>
-
-  <button id="lightbox-next" class="lightbox-nav lightbox-next" type="button">
-    <span class="visually-hidden">{t("lightbox.next")}</span>
+  <div class="stage"></div>
+  <button class="next" type="button" aria-label={t("lightbox.next")}>
     <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true">
-      <path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+      <path
+        d="M9 5l7 7-7 7"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"></path>
     </svg>
   </button>
-</div>
+  <div class="info" aria-live="polite">
+    <p class="title"></p>
+    <p class="caption"></p>
+  </div>
+</dialog>
 
-<style>
+<script>
+  /** What this script keeps in the browser history while a photo is open. */
+  type LightboxState = { lightbox?: number } | null;
+
+  function setUpLightbox(dialog: HTMLDialogElement, links: HTMLAnchorElement[]) {
+    const find = (selector: string) => dialog.querySelector<HTMLElement>(selector)!;
+    const stage = find(".stage");
+    const pageTitle = document.title;
+    const pictures = new Map<number, HTMLPictureElement>();
+    let current = 0;
+
+    const wrap = (index: number) => (index + links.length) % links.length;
+    const getOpenIndex = () => (history.state as LightboxState)?.lightbox;
+
+    /** Creating a picture also starts its download, which is how neighbours are preloaded. */
+    function getPicture(index: number) {
+      const existing = pictures.get(index);
+      if (existing) return existing;
+
+      const { avif = "", fallback = "", sizes = "" } = links[index].dataset;
+      const thumbnail = links[index].querySelector("img")!;
+
+      const source = document.createElement("source");
+      source.type = "image/avif";
+      source.sizes = sizes;
+      source.srcset = avif;
+
+      const image = document.createElement("img");
+      image.className = "protected-image";
+      image.alt = thumbnail.alt;
+      image.width = Number(thumbnail.getAttribute("width"));
+      image.height = Number(thumbnail.getAttribute("height"));
+      image.style.setProperty("--ratio", String(image.width / image.height));
+      // The thumbnail is already loaded, so show it until the large version arrives.
+      if (thumbnail.currentSrc) image.style.backgroundImage = `url("${thumbnail.currentSrc}")`;
+
+      const picture = document.createElement("picture");
+      picture.append(source, image);
+      image.src = fallback;
+      pictures.set(index, picture);
+      return picture;
+    }
+
+    function show(index: number) {
+      current = index;
+      const { title = "", caption = "" } = links[index].dataset;
+      stage.replaceChildren(getPicture(index));
+      find(".title").textContent = title;
+      find(".caption").textContent = caption;
+      find(".count").textContent = `${index + 1} / ${links.length}`;
+      document.title = `${title} | ${dialog.dataset.brand}`;
+      getPicture(wrap(index + 1));
+      getPicture(wrap(index - 1));
+    }
+
+    // While a photo is open the address bar shows its own page, so it can be copied and shared,
+    // and the Back button closes the photo instead of leaving the gallery.
+    function open(index: number) {
+      history.pushState({ lightbox: index }, "", links[index].href);
+      dialog.showModal();
+      show(index);
+    }
+
+    function step(offset: number) {
+      const index = wrap(current + offset);
+      history.replaceState({ lightbox: index }, "", links[index].href);
+      show(index);
+    }
+
+    window.addEventListener("popstate", () => {
+      const index = getOpenIndex();
+      if (index === undefined) {
+        dialog.close();
+        return;
+      }
+      if (!dialog.open) dialog.showModal();
+      show(index);
+    });
+
+    dialog.addEventListener("close", () => {
+      document.title = pageTitle;
+      links[current].focus();
+      if (getOpenIndex() !== undefined) history.back();
+    });
+
+    links.forEach((link, index) => {
+      link.addEventListener("click", (event) => {
+        // Leave "open in a new tab" and similar clicks to the browser.
+        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        event.preventDefault();
+        open(index);
+      });
+    });
+
+    find(".close").addEventListener("click", () => dialog.close());
+    find(".prev").addEventListener("click", () => step(-1));
+    find(".next").addEventListener("click", () => step(1));
+    dialog.addEventListener("click", (event) => {
+      if (event.target === dialog || event.target === stage) dialog.close();
+    });
+    dialog.addEventListener("keydown", (event) => {
+      if (event.key === "ArrowLeft") step(-1);
+      if (event.key === "ArrowRight") step(1);
+    });
+
+    // Swipe sideways to change photo. A second finger means zooming, and so does moving around
+    // in a photo that is already zoomed in; neither should turn the page.
+    let swipeStart: { x: number; y: number } | null = null;
+    dialog.addEventListener(
+      "touchstart",
+      (event) => {
+        const isZoomed = (window.visualViewport?.scale ?? 1) > 1.01;
+        const [touch] = event.touches;
+        swipeStart =
+          event.touches.length === 1 && !isZoomed ? { x: touch.clientX, y: touch.clientY } : null;
+      },
+      { passive: true }
+    );
+    dialog.addEventListener("touchend", (event) => {
+      if (!swipeStart) return;
+      const [touch] = event.changedTouches;
+      const x = touch.clientX - swipeStart.x;
+      const y = touch.clientY - swipeStart.y;
+      swipeStart = null;
+      if (Math.abs(x) > 50 && Math.abs(x) > Math.abs(y) * 1.5) step(x < 0 ? 1 : -1);
+    });
+  }
+
+  const dialog = document.querySelector<HTMLDialogElement>("#lightbox");
+  const links = [...document.querySelectorAll<HTMLAnchorElement>("a[data-photo]")];
+  if (dialog && links.length > 0) setUpLightbox(dialog, links);
+</script>
+
+<style is:global>
   .lightbox {
-    position: fixed;
-    inset: 0;
-    z-index: 200;
-    background: var(--color-overlay);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-  }
-
-  .lightbox[hidden] {
-    display: none;
-  }
-
-  .lightbox-figure {
+    width: 100vw;
+    height: 100dvh;
+    max-width: none;
+    max-height: none;
     margin: 0;
-    max-width: min(90vw, 1100px);
-    max-height: 85vh;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: var(--space-1);
-  }
-
-  .lightbox-figure img {
-    max-width: 100%;
-    max-height: 75vh;
-    object-fit: contain;
-  }
-
-  #lightbox-caption {
+    padding: 0;
+    border: none;
+    background: #0b0b0b;
     color: #fff;
-    font-size: 0.9rem;
-    text-align: center;
   }
 
-  .lightbox-close,
-  .lightbox-nav {
-    position: absolute;
-    min-width: 44px;
-    min-height: 44px;
+  .lightbox[open] {
+    display: grid;
+    grid-template:
+      "stage stage stage" minmax(0, 1fr)
+      "prev info next" auto / 64px minmax(0, 1fr) 64px;
+  }
+
+  .lightbox::backdrop {
+    background: #0b0b0b;
+  }
+
+  .lightbox button {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    background: rgba(0, 0, 0, 0.35);
+    min-width: 48px;
+    min-height: 48px;
+    padding: 0;
     border: none;
     border-radius: 50%;
-    color: #fff;
+    background: transparent;
+    color: inherit;
     cursor: pointer;
   }
 
-  .lightbox-close {
+  .lightbox button:hover {
+    background: rgba(255, 255, 255, 0.15);
+  }
+
+  .lightbox .close {
+    position: absolute;
+    top: var(--space-1);
+    right: var(--space-1);
+    z-index: 1;
+    background: rgba(0, 0, 0, 0.5);
+  }
+
+  .lightbox .prev {
+    grid-area: prev;
+    place-self: center;
+  }
+
+  .lightbox .next {
+    grid-area: next;
+    place-self: center;
+  }
+
+  .lightbox .stage {
+    grid-area: stage;
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    container-type: size;
+    touch-action: pan-y pinch-zoom;
+  }
+
+  .lightbox .stage picture {
+    display: contents;
+  }
+
+  /* As large as fits, whatever the photo's shape. */
+  .lightbox .stage img {
+    width: min(100cqw, 100cqh * var(--ratio));
+    height: auto;
+    aspect-ratio: var(--ratio);
+    background-size: cover;
+  }
+
+  .lightbox .info {
+    grid-area: info;
+    min-height: 4.5rem;
+    padding: 0.75rem var(--space-1);
+    text-align: center;
+  }
+
+  .lightbox .info p {
+    margin: 0;
+  }
+
+  .lightbox .title {
+    font-weight: 600;
+  }
+
+  .lightbox .caption,
+  .lightbox .count {
+    color: #b5b5b5;
+    font-size: 0.875rem;
+  }
+
+  .lightbox .count {
+    position: absolute;
     top: var(--space-2);
-    right: var(--space-2);
-  }
-
-  .lightbox-prev {
     left: var(--space-2);
-    top: 50%;
-    transform: translateY(-50%);
+    z-index: 1;
+    margin: 0;
+    padding: 0.1rem 0.5rem;
+    border-radius: 4px;
+    background: rgba(0, 0, 0, 0.5);
   }
 
-  .lightbox-next {
-    right: var(--space-2);
-    top: 50%;
-    transform: translateY(-50%);
+  @media (min-width: 768px) {
+    .lightbox[open] {
+      grid-template:
+        "prev stage next" minmax(0, 1fr)
+        "info info info" auto / 80px minmax(0, 1fr) 80px;
+    }
+
+    .lightbox .stage {
+      margin-top: var(--space-2);
+    }
   }
 </style>
-
-<script>
-  let group: Element | null = null;
-  let images: HTMLImageElement[] = [];
-  let titles: string[] = [];
-  let currentIndex = 0;
-  let lastFocused: HTMLElement | null = null;
-
-  const lightbox = document.getElementById("lightbox");
-  const lightboxImage = document.getElementById("lightbox-image") as HTMLImageElement;
-  const lightboxCaption = document.getElementById("lightbox-caption");
-  const closeBtn = document.getElementById("lightbox-close");
-  const prevBtn = document.getElementById("lightbox-prev");
-  const nextBtn = document.getElementById("lightbox-next");
-
-  function render() {
-    const source = images[currentIndex];
-    if (!source || !lightboxImage) return;
-    lightboxImage.src = source.currentSrc || source.src;
-    lightboxImage.alt = source.alt || "";
-    if (lightboxCaption) lightboxCaption.textContent = titles[currentIndex] ?? "";
-  }
-
-  function open(groupEl: Element, index: number) {
-    group = groupEl;
-    images = Array.from(group.querySelectorAll<HTMLImageElement>(".lightbox-full-image"));
-    titles = Array.from(
-      group.querySelectorAll<HTMLElement>(".photo-lightbox-trigger")
-    ).map((el) => el.dataset.title ?? "");
-    currentIndex = index;
-    lastFocused = document.activeElement as HTMLElement;
-    render();
-    lightbox?.removeAttribute("hidden");
-    document.body.style.overflow = "hidden";
-    closeBtn?.focus();
-  }
-
-  function close() {
-    lightbox?.setAttribute("hidden", "");
-    document.body.style.overflow = "";
-    lastFocused?.focus();
-  }
-
-  function showNext() {
-    if (images.length === 0) return;
-    currentIndex = (currentIndex + 1) % images.length;
-    render();
-  }
-
-  function showPrev() {
-    if (images.length === 0) return;
-    currentIndex = (currentIndex - 1 + images.length) % images.length;
-    render();
-  }
-
-  document.addEventListener("click", (e) => {
-    const trigger = (e.target as HTMLElement)?.closest<HTMLElement>(
-      ".photo-lightbox-trigger"
-    );
-    if (!trigger) return;
-    const groupEl = trigger.closest("[data-lightbox-group]");
-    const index = Number(trigger.dataset.lightboxIndex ?? "0");
-    if (groupEl) open(groupEl, index);
-  });
-
-  closeBtn?.addEventListener("click", close);
-  nextBtn?.addEventListener("click", showNext);
-  prevBtn?.addEventListener("click", showPrev);
-
-  lightbox?.addEventListener("click", (e) => {
-    if (e.target === lightbox) close();
-  });
-
-  document.addEventListener("keydown", (e) => {
-    if (lightbox?.hasAttribute("hidden")) return;
-    if (e.key === "Escape") close();
-    if (e.key === "ArrowRight") showNext();
-    if (e.key === "ArrowLeft") showPrev();
-  });
-
-  let touchStartX = 0;
-  lightbox?.addEventListener("touchstart", (e) => {
-    touchStartX = e.changedTouches[0].clientX;
-  });
-  lightbox?.addEventListener("touchend", (e) => {
-    const deltaX = e.changedTouches[0].clientX - touchStartX;
-    if (Math.abs(deltaX) > 40) {
-      if (deltaX < 0) showNext();
-      else showPrev();
-    }
-  });
-</script>

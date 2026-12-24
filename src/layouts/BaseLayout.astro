@@ -1,69 +1,145 @@
 ---
 import "../styles/global.css";
-import Header from "../components/Header.astro";
 import Footer from "../components/Footer.astro";
+import Header from "../components/Header.astro";
+import ThemeScript from "../components/ThemeScript.astro";
 import { siteConfig } from "../config/site";
-import { defaultLocale, getLocalizedPath, type Locale } from "../i18n/utils";
+import {
+  defaultLocale,
+  getAbsoluteUrl,
+  getLocalizedPath,
+  getOtherLocale,
+  languageTags,
+  locales,
+  useTranslations,
+  type Locale,
+} from "../i18n/utils";
+import { SHARE_IMAGE_SIZE } from "../utils/images";
 
 interface Props {
+  /** The page's own title. The site name is added here. */
   title: string;
   description: string;
   locale: Locale;
+  /** The path without base or language, for example "/portfolio/live". */
   path: string;
-  ogImage?: string;
-  structuredData?: Record<string, unknown>;
+  /** The preview for shared links: the name of a file made in src/pages/share/. */
+  shareImage: { name: string; alt: string };
+  structuredData?: Record<string, unknown>[];
 }
 
-const { title, description, locale, path, ogImage, structuredData } = Astro.props;
+const { title, description, locale, path, shareImage, structuredData = [] } = Astro.props;
+const t = useTranslations(locale);
 
-const canonicalUrl = new URL(getLocalizedPath(path, locale), siteConfig.siteUrl).toString();
-const enUrl = new URL(getLocalizedPath(path, "en"), siteConfig.siteUrl).toString();
-const zhTwUrl = new URL(getLocalizedPath(path, "zh-tw"), siteConfig.siteUrl).toString();
-const resolvedOgImage = ogImage
-  ? new URL(ogImage, siteConfig.siteUrl).toString()
-  : undefined;
-const faviconHref = `${import.meta.env.BASE_URL.replace(/\/$/, "")}/favicon.svg`;
+const base = import.meta.env.BASE_URL.replace(/\/$/, "");
+const otherLocale = getOtherLocale(locale);
+const fullTitle = `${title} | ${siteConfig.brand}`;
+const canonicalUrl = getAbsoluteUrl(getLocalizedPath(path, locale));
 ---
 
 <!doctype html>
-<html lang={locale === "zh-tw" ? "zh-TW" : "en"}>
+<html lang={languageTags[locale]}>
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <link rel="icon" type="image/svg+xml" href={faviconHref} />
-    <link rel="canonical" href={canonicalUrl} />
-    <link rel="alternate" hreflang="en" href={enUrl} />
-    <link rel="alternate" hreflang="zh-TW" href={zhTwUrl} />
-    <link rel="alternate" hreflang="x-default" href={enUrl} />
+    <ThemeScript />
+    <script
+      is:inline
+      define:vars={{ otherLocale, otherPath: getLocalizedPath(path, otherLocale) }}
+    >
+      // Visitors who picked the other language before get this page in that language when they come
+      // back. The choice is only ever made with the language link in the header, never guessed.
+      try {
+        if (
+          localStorage.getItem("language") === otherLocale &&
+          !document.referrer.startsWith(location.origin)
+        ) {
+          location.replace(otherPath + location.search + location.hash);
+        }
+      } catch {
+        // Storage can be blocked. Stay on this page.
+      }
+    </script>
 
-    <title>{title}</title>
+    <title>{fullTitle}</title>
     <meta name="description" content={description} />
+    <meta name="robots" content="max-image-preview:large" />
 
+    <link rel="canonical" href={canonicalUrl} />
+    {locales.map((item) => (
+      <link
+        rel="alternate"
+        hreflang={languageTags[item]}
+        href={getAbsoluteUrl(getLocalizedPath(path, item))}
+      />
+    ))}
+    <link
+      rel="alternate"
+      hreflang="x-default"
+      href={getAbsoluteUrl(getLocalizedPath(path, defaultLocale))}
+    />
+    <link rel="sitemap" href={`${base}/sitemap-index.xml`} />
+    <link rel="icon" type="image/svg+xml" href={`${base}/favicon.svg`} />
+    <link rel="apple-touch-icon" href={`${base}/apple-touch-icon.png`} />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content={siteConfig.brand} />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonicalUrl} />
-    <meta property="og:type" content="website" />
-    {resolvedOgImage && <meta property="og:image" content={resolvedOgImage} />}
+    <meta property="og:locale" content={locale === "zh-tw" ? "zh_TW" : "en_US"} />
+    <meta property="og:image" content={getAbsoluteUrl(`${base}/share/${shareImage.name}.jpg`)} />
+    <meta property="og:image:width" content={String(SHARE_IMAGE_SIZE.width)} />
+    <meta property="og:image:height" content={String(SHARE_IMAGE_SIZE.height)} />
+    <meta property="og:image:alt" content={shareImage.alt} />
     <meta name="twitter:card" content="summary_large_image" />
 
-    {structuredData && (
-      <script type="application/ld+json" set:html={JSON.stringify(structuredData)} />
-    )}
-
-    <script is:inline>
-      (function () {
-        var stored = localStorage.getItem("theme");
-        var theme =
-          stored || (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
-        document.documentElement.setAttribute("data-theme", theme);
-      })();
-    </script>
+    {structuredData.map((item) => (
+      <script
+        is:inline
+        type="application/ld+json"
+        set:html={JSON.stringify({ "@context": "https://schema.org", ...item }).replaceAll("<", "\\u003c")}
+      />
+    ))}
   </head>
   <body>
+    <a class="skip-link" href="#content">{t("nav.skipToContent")}</a>
     <Header locale={locale} path={path} />
-    <main>
+    <main id="content" tabindex="-1">
       <slot />
     </main>
     <Footer locale={locale} />
   </body>
 </html>
+
+<style>
+  main:focus {
+    outline: none;
+  }
+
+  .skip-link {
+    position: absolute;
+    top: var(--space-1);
+    left: var(--space-1);
+    z-index: 100;
+    padding: var(--space-1) var(--space-2);
+    background: var(--color-text);
+    color: var(--color-bg);
+    transform: translateY(-200%);
+  }
+
+  .skip-link:focus {
+    transform: none;
+  }
+</style>
+
+<script>
+  // Discourages casual saving of photos. It cannot stop a determined visitor.
+  for (const type of ["contextmenu", "dragstart"]) {
+    document.addEventListener(type, (event) => {
+      if (event.target instanceof Element && event.target.closest(".protected-image")) {
+        event.preventDefault();
+      }
+    });
+  }
+</script>

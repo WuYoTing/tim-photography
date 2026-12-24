@@ -1,0 +1,116 @@
+---
+import PhotoGrid from "../components/PhotoGrid.astro";
+import { categories, getCategory } from "../config/categories";
+import { siteConfig } from "../config/site";
+import {
+  getAbsoluteUrl,
+  getLocalizedPath,
+  pickLocalized,
+  useTranslations,
+  type Locale,
+} from "../i18n/utils";
+import BaseLayout from "../layouts/BaseLayout.astro";
+import { findPhoto, getPhotos } from "../utils/photos";
+
+interface Props {
+  locale: Locale;
+  /** Leave out to show every category. */
+  categorySlug?: string;
+}
+
+const { locale, categorySlug } = Astro.props;
+const t = useTranslations(locale);
+const category = categorySlug ? getCategory(categorySlug) : undefined;
+
+const photos = await getPhotos(categorySlug);
+const sharePhoto = findPhoto(
+  await getPhotos(),
+  category?.cover ?? siteConfig.sharePhotos.portfolio
+);
+const path = category ? `/portfolio/${category.slug}` : "/portfolio";
+
+const title = category ? pickLocalized(category.pageTitle, locale) : t("portfolio.title");
+const heading = category ? pickLocalized(category.label, locale) : t("portfolio.heading");
+const description = category
+  ? pickLocalized(category.description, locale)
+  : t("portfolio.description");
+
+const tabs = [
+  { slug: undefined, label: t("portfolio.filterAll"), path: "/portfolio" },
+  ...categories.map((item) => ({
+    slug: item.slug,
+    label: pickLocalized(item.label, locale),
+    path: `/portfolio/${item.slug}`,
+  })),
+];
+---
+
+<BaseLayout
+  title={title}
+  description={description}
+  locale={locale}
+  path={path}
+  shareImage={{ name: sharePhoto.slug, alt: pickLocalized(sharePhoto.alt, locale) }}
+  structuredData={[
+    {
+      "@type": "ImageGallery",
+      name: title,
+      description,
+      url: getAbsoluteUrl(getLocalizedPath(path, locale)),
+    },
+  ]}
+>
+  <div class="container page">
+    <h1>{heading}</h1>
+    {category && <p class="lead">{description}</p>}
+
+    <nav class="category-tabs" aria-label={t("portfolio.filterLabel")}>
+      {tabs.map((tab) => (
+        <a
+          href={getLocalizedPath(tab.path, locale)}
+          aria-current={tab.slug === category?.slug ? "page" : undefined}
+        >
+          {tab.label}
+        </a>
+      ))}
+    </nav>
+
+    {photos.length > 0 ? (
+      <PhotoGrid photos={photos} locale={locale} eagerCount={4} />
+    ) : (
+      <p class="lead">{t("portfolio.comingSoon")}</p>
+    )}
+  </div>
+</BaseLayout>
+
+<style>
+  h1 {
+    margin-block: var(--space-2);
+  }
+
+  .category-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1);
+    margin-block: var(--space-2) var(--space-3);
+  }
+
+  .category-tabs a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding-inline: var(--space-2);
+    border: 1px solid var(--color-border);
+    border-radius: 999px;
+  }
+
+  .category-tabs a:hover {
+    border-color: var(--color-text);
+  }
+
+  .category-tabs a[aria-current] {
+    background: var(--color-text);
+    color: var(--color-bg);
+    border-color: var(--color-text);
+  }
+</style>

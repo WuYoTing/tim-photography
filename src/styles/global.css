@@ -1,15 +1,17 @@
 :root {
+  color-scheme: light;
+
   --color-bg: #ffffff;
   --color-bg-elevated: #f5f5f5;
   --color-text: #1a1a1a;
   --color-text-muted: #5a5a5a;
   --color-border: #e0e0e0;
-  --color-accent: #1a1a1a;
-  --color-overlay: rgba(0, 0, 0, 0.55);
+  --color-field-border: #8a8a8a;
   --color-error: #c0392b;
   --color-success: #2e7d32;
 
-  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "PingFang TC", "Noto Sans TC",
+    "Microsoft JhengHei", sans-serif;
   --space-1: 0.5rem;
   --space-2: 1rem;
   --space-3: 1.5rem;
@@ -17,17 +19,20 @@
   --space-5: 3rem;
   --space-6: 4.5rem;
 
-  --max-width: 1200px;
+  --max-width: 1280px;
 }
 
 :root[data-theme="dark"] {
+  color-scheme: dark;
+
   --color-bg: #121212;
   --color-bg-elevated: #1c1c1c;
   --color-text: #ededed;
   --color-text-muted: #a8a8a8;
   --color-border: #2e2e2e;
-  --color-accent: #ededed;
-  --color-overlay: rgba(0, 0, 0, 0.65);
+  --color-field-border: #7a7a7a;
+  --color-error: #ff8a80;
+  --color-success: #81c995;
 }
 
 * {
@@ -40,12 +45,23 @@ body {
   padding: 0;
 }
 
+/* The page behind an open photo viewer must not scroll. */
+html:has(dialog[open]) {
+  overflow: hidden;
+}
+
 body {
   background: var(--color-bg);
   color: var(--color-text);
   font-family: var(--font-sans);
   line-height: 1.6;
   -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2 {
+  line-height: 1.25;
+  text-wrap: balance;
 }
 
 a {
@@ -56,6 +72,11 @@ a {
 img {
   display: block;
   max-width: 100%;
+}
+
+:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
 }
 
 .container {
@@ -71,17 +92,61 @@ img {
   }
 }
 
+.page {
+  padding-block: var(--space-4) var(--space-6);
+}
+
+.lead {
+  color: var(--color-text-muted);
+  max-width: 640px;
+}
+
+.text-link {
+  display: inline-block;
+  padding-block: var(--space-1);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--color-text);
+  border-radius: 4px;
+  background: var(--color-text);
+  color: var(--color-bg);
+  font: inherit;
+  cursor: pointer;
+}
+
+.button:hover {
+  opacity: 0.85;
+}
+
 .visually-hidden {
   position: absolute;
   width: 1px;
   height: 1px;
   overflow: hidden;
-  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
   white-space: nowrap;
 }
 
 .protected-image {
+  -webkit-touch-callout: none;
   -webkit-user-select: none;
   user-select: none;
   -webkit-user-drag: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

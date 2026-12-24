@@ -1,170 +1,155 @@
 ---
-import type { CollectionEntry } from "astro:content";
-import { Image, Picture } from "astro:assets";
+import { Picture } from "astro:assets";
+import Lightbox from "./Lightbox.astro";
 import { getLocalizedPath, pickLocalized, type Locale } from "../i18n/utils";
-import { getCategory } from "../config/categories";
+import { fitScreenSizes, getLargeImage } from "../utils/images";
+import { getPhotoPath, type Photo } from "../utils/photos";
 
 interface Props {
-  photos: CollectionEntry<"photos">[];
+  photos: Photo[];
   locale: Locale;
-  mode: "feature-link" | "lightbox";
-  lightboxGroup?: string;
+  /** How many photos to load straight away because they are visible without scrolling. */
+  eagerCount?: number;
 }
 
-const { photos, locale, mode, lightboxGroup = "gallery" } = Astro.props;
+const { photos, locale, eagerCount = 0 } = Astro.props;
+
+const items = await Promise.all(
+  photos.map(async (photo, index) => {
+    const ratio = photo.image.width / photo.image.height;
+    const isLandscape = ratio > 1;
+    const isEager = index < eagerCount;
+    const large = await getLargeImage(photo.image);
+
+    // Estimated from the row heights in the styles below. For lazy images, browsers that support
+    // "auto" use the real width instead.
+    const sizes = [
+      `(min-width: 1200px) ${Math.round(ratio * 380)}px`,
+      `(min-width: 768px) ${Math.round(ratio * 330)}px`,
+      isLandscape ? "100vw" : "55vw",
+    ].join(", ");
+
+    return {
+      photo,
+      ratio,
+      large,
+      widths: isLandscape ? [480, 800, 1280] : [360, 720, 1080],
+      sizes: isEager ? sizes : `auto, ${sizes}`,
+      loading: isEager ? ("eager" as const) : ("lazy" as const),
+      fetchpriority: isEager && index === 0 ? ("high" as const) : ("auto" as const),
+    };
+  })
+);
 ---
 
-<div data-lightbox-group={mode === "lightbox" ? lightboxGroup : undefined}>
-<ul class:list={["photo-grid", `photo-grid--${mode}`]}>
-  {photos.map((photo, index) => {
-    const title = pickLocalized(photo.data.title, locale);
-    const alt = pickLocalized(photo.data.alt, locale);
-    const category = getCategory(photo.data.category);
-
-    return (
-      <li class="photo-grid-item">
-        {mode === "feature-link" ? (
-          <a
-            class="photo-link"
-            href={getLocalizedPath(`/portfolio/${photo.data.category}`, locale)}
-          >
-            <Picture
-              class="protected-image"
-              src={photo.data.image}
-              alt={alt}
-              formats={["avif", "webp"]}
-              widths={[800, 1600]}
-              sizes="(min-width: 1024px) 33vw, (min-width: 768px) 50vw, 100vw"
-              loading="lazy"
-            />
-            {category && (
-              <span class="photo-overlay-label">
-                {pickLocalized(category.label, locale)}
-              </span>
-            )}
-          </a>
-        ) : (
-          <button
-            type="button"
-            class="photo-lightbox-trigger"
-            data-lightbox-index={index}
-            data-title={title}
-          >
-            <Picture
-              class="protected-image"
-              src={photo.data.image}
-              alt={alt}
-              formats={["avif", "webp"]}
-              widths={[800, 1600]}
-              sizes="(min-width: 1024px) 25vw, (min-width: 768px) 33vw, 100vw"
-              loading="lazy"
-            />
-          </button>
-        )}
-      </li>
-    );
-  })}
+<ul class="photo-grid">
+  {items.map(({ photo, ratio, large, widths, sizes, loading, fetchpriority }) => (
+    <li style={`--ratio: ${ratio.toFixed(4)}`}>
+      {/* Works as a normal link to the photo's page. The lightbox takes over when it can. */}
+      <a
+        href={getLocalizedPath(getPhotoPath(photo), locale)}
+        data-photo
+        data-title={pickLocalized(photo.title, locale)}
+        data-caption={photo.caption && pickLocalized(photo.caption, locale)}
+        data-avif={large.avif}
+        data-fallback={large.fallback}
+        data-sizes={fitScreenSizes(large)}
+        data-astro-prefetch="false"
+      >
+        <Picture
+          class="protected-image"
+          src={photo.image}
+          alt={pickLocalized(photo.alt, locale)}
+          formats={["avif"]}
+          quality={64}
+          width={widths[2]}
+          widths={widths}
+          sizes={sizes}
+          loading={loading}
+          fetchpriority={fetchpriority}
+        />
+        <span class="photo-title" aria-hidden="true">{pickLocalized(photo.title, locale)}</span>
+      </a>
+    </li>
+  ))}
 </ul>
 
-{mode === "lightbox" && (
-  <div class="lightbox-source-data" hidden>
-    {photos.map((photo) => (
-      <Image
-        class="lightbox-full-image"
-        src={photo.data.image}
-        alt=""
-        width={1600}
-        format="avif"
-        loading="lazy"
-      />
-    ))}
-  </div>
-)}
-</div>
+<Lightbox locale={locale} />
 
 <style>
+  /*
+   * Rows of equal height that keep every photo's own proportions. Each photo starts at the row
+   * height and grows to fill its row; the invisible last item keeps the final row from stretching.
+   * The growth factors are multiplied because a row whose factors add up to less than 1, such as a
+   * single portrait photo on a phone, would not fill its width.
+   */
   .photo-grid {
+    --row-height: 200px;
     list-style: none;
     margin: 0;
     padding: 0;
-    display: grid;
-    grid-template-columns: 1fr;
-    gap: var(--space-2);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
   }
 
-  .photo-grid-item {
-    position: relative;
+  .photo-grid::after {
+    content: "";
+    flex: 100000 0 0;
   }
 
-  .photo-link,
-  .photo-lightbox-trigger {
+  .photo-grid li {
+    flex: calc(var(--ratio) * 100) 1 calc(var(--ratio) * var(--row-height));
+  }
+
+  .photo-grid a {
     display: block;
-    width: 100%;
-    padding: 0;
-    border: none;
-    background: none;
-    cursor: pointer;
     position: relative;
+    overflow: hidden;
+    background: var(--color-bg-elevated);
   }
 
-  .photo-link img,
-  .photo-lightbox-trigger img {
+  .photo-grid img {
     width: 100%;
     height: auto;
-    aspect-ratio: 3 / 4;
+    aspect-ratio: var(--ratio);
     object-fit: cover;
   }
 
-  .photo-overlay-label {
-    position: absolute;
-    inset: auto var(--space-2) var(--space-2) var(--space-2);
-    color: #fff;
-    font-size: 0.85rem;
-    opacity: 1;
-  }
-
-  @media (min-width: 430px) {
-    .photo-grid--feature-link,
-    .photo-grid--lightbox {
-      grid-template-columns: repeat(2, 1fr);
-    }
+  .photo-title {
+    display: none;
   }
 
   @media (min-width: 768px) {
-    .photo-grid--feature-link,
-    .photo-grid--lightbox {
-      grid-template-columns: repeat(3, 1fr);
+    .photo-grid {
+      --row-height: 260px;
+      gap: 12px;
     }
+  }
 
-    .photo-overlay-label {
+  @media (min-width: 1200px) {
+    .photo-grid {
+      /* At full page width this fills both rows of the home page's selection exactly. */
+      --row-height: 314px;
+    }
+  }
+
+  @media (hover: hover) {
+    .photo-title {
+      display: block;
+      position: absolute;
+      inset: auto 0 0;
+      padding: var(--space-4) var(--space-2) 0.75rem;
+      background: linear-gradient(transparent, rgba(0, 0, 0, 0.75));
+      color: #fff;
+      font-size: 0.9rem;
       opacity: 0;
-      transition: opacity 0.15s ease;
+      transition: opacity 0.2s ease;
     }
 
-    .photo-link:hover .photo-overlay-label,
-    .photo-link:focus-visible .photo-overlay-label {
+    .photo-grid a:hover .photo-title,
+    .photo-grid a:focus-visible .photo-title {
       opacity: 1;
     }
   }
-
-  @media (min-width: 1024px) {
-    .photo-grid--feature-link {
-      grid-template-columns: repeat(3, 1fr);
-    }
-
-    .photo-grid--lightbox {
-      grid-template-columns: repeat(4, 1fr);
-    }
-  }
 </style>
-
-<script>
-  function preventContextMenu(e: Event) {
-    e.preventDefault();
-  }
-
-  document.querySelectorAll<HTMLImageElement>(".protected-image").forEach((img) => {
-    img.addEventListener("contextmenu", preventContextMenu);
-    img.addEventListener("dragstart", preventContextMenu);
-  });
-</script>

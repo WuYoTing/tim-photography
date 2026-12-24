@@ -1,7 +1,8 @@
 ---
-import BaseLayout from "../layouts/BaseLayout.astro";
 import { siteConfig } from "../config/site";
-import { useTranslations, type Locale } from "../i18n/utils";
+import { pickLocalized, useTranslations, type Locale } from "../i18n/utils";
+import BaseLayout from "../layouts/BaseLayout.astro";
+import { findPhoto, getPhotos } from "../utils/photos";
 
 interface Props {
   locale: Locale;
@@ -9,153 +10,170 @@ interface Props {
 
 const { locale } = Astro.props;
 const t = useTranslations(locale);
+const sharePhoto = findPhoto(await getPhotos(), siteConfig.sharePhotos.contact);
 
-const titleByLocale: Record<Locale, string> = {
-  en: "Contact — Tim Photography",
-  "zh-tw": "聯絡方式 — Tim Photography",
-};
-const descriptionByLocale: Record<Locale, string> = {
-  en: "Get in touch with Tim for photography bookings and collaborations.",
-  "zh-tw": "與 Tim 聯繫,洽詢拍攝合作與邀約。",
-};
+// The value is what arrives in the email, so it stays in Chinese whatever language the visitor uses.
+const shootTypes = [
+  { value: "現場演出", label: t("contact.typeShow") },
+  { value: "活動或派對", label: t("contact.typeEvent") },
+  { value: "人像", label: t("contact.typePortrait") },
+  { value: "其他", label: t("contact.typeOther") },
+];
 ---
 
 <BaseLayout
-  title={titleByLocale[locale]}
-  description={descriptionByLocale[locale]}
+  title={t("contact.title")}
+  description={t("contact.description")}
   locale={locale}
   path="/contact"
+  shareImage={{ name: sharePhoto.slug, alt: pickLocalized(sharePhoto.alt, locale) }}
 >
-  <section class="container contact-page">
+  <div class="container page contact-page">
     <h1>{t("contact.heading")}</h1>
-    <p class="contact-intro">{t("contact.intro")}</p>
+    <p class="lead">{t("contact.intro")}</p>
 
+    {/* The action and method are used only when JavaScript is unavailable. Without them the
+        browser would put everything the visitor typed into the page address. */}
     <form
       id="contact-form"
-      class="contact-form"
-      data-endpoint={siteConfig.contactFormEndpoint}
+      action={siteConfig.contactFormEndpoint}
+      method="POST"
+      data-sending={t("contact.sending")}
+      data-success={t("contact.success")}
+      data-error={t("contact.error")}
     >
       <label for="contact-name">{t("contact.name")}</label>
-      <input id="contact-name" name="name" type="text" required />
+      <input id="contact-name" name="name" type="text" autocomplete="name" required />
 
       <label for="contact-email">{t("contact.email")}</label>
-      <input id="contact-email" name="email" type="email" required />
+      <input id="contact-email" name="email" type="email" autocomplete="email" required />
+
+      <label for="contact-type">{t("contact.type")}</label>
+      <select id="contact-type" name="type">
+        {shootTypes.map(({ value, label }) => <option value={value}>{label}</option>)}
+      </select>
+
+      <label for="contact-date">
+        {t("contact.date")}{" "}<span class="optional">({t("contact.optional")})</span>
+      </label>
+      <input id="contact-date" name="date" type="date" />
 
       <label for="contact-message">{t("contact.message")}</label>
-      <textarea id="contact-message" name="message" rows="5" required></textarea>
+      <p id="contact-message-hint" class="hint">{t("contact.messageHint")}</p>
+      <textarea
+        id="contact-message"
+        name="message"
+        rows="6"
+        aria-describedby="contact-message-hint"
+        required></textarea>
 
-      <button type="submit" id="contact-submit">{t("contact.submit")}</button>
+      {/* People never see this field. Formspree discards messages from bots that fill it in. */}
+      <div class="trap" aria-hidden="true">
+        <label for="contact-website">{t("contact.leaveEmpty")}</label>
+        <input id="contact-website" name="_gotcha" type="text" tabindex="-1" autocomplete="off" />
+      </div>
 
-      <p id="contact-status" role="status" aria-live="polite"></p>
+      <button class="button" type="submit">{t("contact.submit")}</button>
+      <p id="contact-status" role="status"></p>
     </form>
 
     <p class="social-fallback">
-      {t("contact.socialFallback")}
-      <a href={siteConfig.social.instagram} target="_blank" rel="noopener noreferrer">
-        Instagram
-      </a>
+      {t("contact.socialFallback")}{" "}
+      <a href={siteConfig.social.instagram} target="_blank" rel="noopener noreferrer">Instagram</a>
     </p>
-  </section>
+  </div>
 </BaseLayout>
 
-<script define:vars={{
-  sendingText: t("contact.sending"),
-  submitText: t("contact.submit"),
-  successText: t("contact.success"),
-  errorText: t("contact.error"),
-}}>
-  const form = document.getElementById("contact-form");
-  const submitBtn = document.getElementById("contact-submit");
-  const status = document.getElementById("contact-status");
+<script>
+  const form = document.querySelector<HTMLFormElement>("#contact-form");
+  const status = document.querySelector<HTMLElement>("#contact-status");
+  const submitButton = form?.querySelector("button");
 
-  form?.addEventListener("submit", async (e) => {
-    e.preventDefault();
-    const endpoint = form.dataset.endpoint;
-    if (!endpoint) {
-      if (status) {
-        status.textContent = errorText;
-        status.dataset.state = "error";
-      }
-      return;
-    }
+  form?.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    if (!status || !submitButton) return;
 
-    submitBtn.disabled = true;
-    submitBtn.textContent = sendingText;
-    if (status) status.textContent = "";
+    const submitText = submitButton.textContent;
+    submitButton.disabled = true;
+    submitButton.textContent = form.dataset.sending ?? "";
+    status.textContent = "";
 
+    let isSent = false;
     try {
-      const response = await fetch(endpoint, {
+      const response = await fetch(form.action, {
         method: "POST",
         headers: { Accept: "application/json" },
         body: new FormData(form),
       });
-
-      if (response.ok) {
-        if (status) {
-          status.textContent = successText;
-          status.dataset.state = "success";
-        }
-        form.reset();
-      } else {
-        throw new Error("Form submission failed");
-      }
+      isSent = response.ok;
     } catch {
-      if (status) {
-        status.textContent = errorText;
-        status.dataset.state = "error";
-      }
-    } finally {
-      submitBtn.disabled = false;
-      submitBtn.textContent = submitText;
+      // Offline or blocked: reported below in the same way as a rejected message.
     }
+
+    if (isSent) form.reset();
+    status.dataset.state = isSent ? "success" : "error";
+    status.textContent = (isSent ? form.dataset.success : form.dataset.error) ?? "";
+    submitButton.disabled = false;
+    submitButton.textContent = submitText;
   });
 </script>
 
 <style>
   .contact-page {
-    max-width: 560px;
-    padding-block: var(--space-4) var(--space-6);
+    max-width: 592px;
   }
 
-  .contact-intro {
-    color: var(--color-text-muted);
-  }
-
-  .contact-form {
+  form {
     display: flex;
     flex-direction: column;
-    gap: var(--space-1);
+    gap: 0.4rem;
     margin-top: var(--space-3);
   }
 
-  .contact-form label {
-    font-weight: 600;
+  label {
     margin-top: var(--space-2);
+    font-weight: 600;
   }
 
-  .contact-form input,
-  .contact-form textarea {
-    padding: var(--space-1);
-    border: 1px solid var(--color-border);
+  .optional,
+  .hint {
+    color: var(--color-text-muted);
+    font-size: 0.875rem;
+    font-weight: 400;
+  }
+
+  .hint {
+    margin: 0;
+  }
+
+  input,
+  select,
+  textarea {
+    width: 100%;
+    min-height: 44px;
+    padding: 0.6rem;
+    border: 1px solid var(--color-field-border);
     border-radius: 4px;
     background: var(--color-bg-elevated);
     color: var(--color-text);
     font: inherit;
   }
 
-  .contact-form button {
-    margin-top: var(--space-3);
-    padding: var(--space-1) var(--space-3);
-    min-height: 44px;
-    border: none;
-    border-radius: 4px;
-    background: var(--color-text);
-    color: var(--color-bg);
-    cursor: pointer;
-    align-self: flex-start;
+  textarea {
+    resize: vertical;
   }
 
-  .contact-form button:disabled {
+  .trap {
+    position: absolute;
+    left: -9999px;
+  }
+
+  .button {
+    align-self: flex-start;
+    margin-top: var(--space-3);
+  }
+
+  .button:disabled {
     opacity: 0.6;
     cursor: default;
   }
@@ -169,7 +187,7 @@ const descriptionByLocale: Record<Locale, string> = {
   }
 
   .social-fallback {
-    margin-top: var(--space-4);
+    margin-top: var(--space-3);
     color: var(--color-text-muted);
   }
 

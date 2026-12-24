@@ -3,59 +3,82 @@ name: Deploy to GitHub Pages
 on:
   push:
     branches: [master]
+  workflow_dispatch:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
+# One deployment at a time. A running one always finishes, so the site is never left half updated.
 concurrency:
   group: pages
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Setup Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
-          node-version: "20"
+          node-version-file: .nvmrc
           cache: npm
 
       - name: Install dependencies
         run: npm ci
 
+      # Must come after `npm ci`, which empties node_modules. With the cache, only new or changed
+      # photos have to be converted.
+      - name: Restore converted photos
+        uses: actions/cache@v6
+        with:
+          path: node_modules/.astro
+          key: astro-${{ hashFiles('src/**', 'astro.config.mjs', 'package-lock.json') }}
+          restore-keys: astro-
+
+      - name: Check types and translations
+        run: npm run check
+
       - name: Build
         run: npm run build
 
       - name: Upload Pages artifact
-        uses: actions/upload-pages-artifact@v3
+        uses: actions/upload-pages-artifact@v5
         with:
           path: dist
-
-      - name: Run Lighthouse CI
-        uses: treosh/lighthouse-ci-action@v11
-        continue-on-error: true
-        with:
-          staticDistDir: dist
-          urls: |
-            /index.html
-            /portfolio/travel/index.html
-          uploadArtifacts: true
-          temporaryPublicStorage: true
-          configPath: ./lighthouserc.json
 
   deploy:
     needs: build
     runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
+    outputs:
+      page_url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - name: Deploy to GitHub Pages
         id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
+
+  # Tests the live site, because a local copy would miss the /tim-photography base path.
+  lighthouse:
+    needs: deploy
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Run Lighthouse
+        uses: treosh/lighthouse-ci-action@v13
+        with:
+          urls: |
+            ${{ needs.deploy.outputs.page_url }}
+            ${{ needs.deploy.outputs.page_url }}portfolio/live/
+            ${{ needs.deploy.outputs.page_url }}photo/bass-under-neon/
+          configPath: ./lighthouserc.json
+          uploadArtifacts: true

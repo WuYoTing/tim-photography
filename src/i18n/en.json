@@ -1,48 +1,88 @@
 {
   "nav": {
+    "label": "Main menu",
     "home": "Home",
     "portfolio": "Portfolio",
     "about": "About",
     "contact": "Contact",
-    "menuToggle": "Toggle menu"
+    "menuToggle": "Menu",
+    "skipToContent": "Skip to content"
   },
   "language": {
-    "label": "Language",
-    "en": "English",
-    "zh-tw": "繁體中文"
+    "switchTo": "中文"
   },
   "theme": {
-    "toggleToDark": "Switch to dark mode",
-    "toggleToLight": "Switch to light mode"
+    "toDark": "Switch to dark mode",
+    "toLight": "Switch to light mode"
   },
   "home": {
-    "intro": "I'm a photographer based in Taipei, Taiwan. Here are some moments from recent travels.",
-    "learnMore": "Learn more about me",
-    "featuredHeading": "Featured Work"
+    "title": "Live Music Photographer in Taipei",
+    "description": "Tim photographs jazz clubs, festivals and concert stages in Taipei, and travels with a camera in between.",
+    "tagline": "Live music, stage and travel photography. Based in Taipei.",
+    "viewPortfolio": "View portfolio",
+    "book": "Book a shoot",
+    "intro": "I'm a photographer based in Taipei, Taiwan. Many evenings you'll find me at the edge of a stage, photographing jazz and live music. In between, I travel.",
+    "learnMore": "More about me",
+    "featuredHeading": "Selected work",
+    "viewAll": "See all photos",
+    "categoriesHeading": "Browse by subject",
+    "ctaHeading": "Got a show coming up?",
+    "ctaText": "Tell me the date, the venue and what you need."
   },
   "portfolio": {
+    "title": "Portfolio",
+    "description": "Live music, slow shutter, instrument details and travel photography by Tim, based in Taipei.",
     "heading": "Portfolio",
+    "filterLabel": "Photo categories",
     "filterAll": "All",
     "comingSoon": "More coming soon."
   },
+  "photo": {
+    "previous": "Previous",
+    "next": "Next",
+    "navLabel": "More photos",
+    "enquire": "Book a shoot"
+  },
+  "lightbox": {
+    "label": "Photo viewer",
+    "close": "Close",
+    "next": "Next photo",
+    "prev": "Previous photo"
+  },
   "about": {
+    "title": "About",
+    "description": "Tim is a photographer in Taipei, Taiwan, working mostly with jazz musicians and live music.",
     "heading": "About",
     "portraitAlt": "Portrait of Tim, the photographer",
-    "gearHeading": "Gear I shoot with",
-    "gearText": "I usually shoot with a Sony A7M3 paired with a Tamron 28-200mm or a Sony 85mm F1.8.",
     "bioParagraph1": "I'm Tim, a photographer based in Taipei, Taiwan.",
-    "bioParagraph2": "I like capturing the moments I come across, especially while traveling — a look, a gesture, a bit of light in an unfamiliar place.",
-    "bioParagraph3": "If you'd like to work together, I'd love to hear from you."
+    "bioParagraph2": "I spend a lot of evenings beside small stages. In 2026 I photographed around 80 shows, from jazz clubs and jam sessions to festivals.",
+    "bioParagraph3": "When there's no show, I'm usually travelling. I like the moments I come across: a look, a gesture, a bit of light in an unfamiliar place.",
+    "bioParagraph4": "If you'd like to work together, I'd love to hear from you.",
+    "contactLink": "Get in touch",
+    "venuesHeading": "Places I've photographed at",
+    "gearHeading": "Gear I shoot with",
+    "gearText": "I usually shoot with a Sony A7M3 paired with a Tamron 28-200mm or a Sony 85mm F1.8."
   },
   "contact": {
+    "title": "Contact",
+    "description": "Book Tim for concert, event or portrait photography in Taipei.",
     "heading": "Contact",
-    "intro": "Open to shoot collaborations and bookings — get in touch.",
+    "intro": "Open to shoot collaborations and bookings. Tell me a little about what you have in mind.",
     "name": "Name",
     "email": "Email",
+    "type": "Type of shoot",
+    "typeShow": "Live show or concert",
+    "typeEvent": "Event or party",
+    "typePortrait": "Portrait",
+    "typeOther": "Something else",
+    "date": "Date",
+    "optional": "optional",
     "message": "Message",
-    "submit": "Send Message",
+    "messageHint": "The venue, how long it runs and what you need the photos for all help.",
+    "leaveEmpty": "Leave this field empty",
+    "submit": "Send message",
     "sending": "Sending...",
-    "success": "Thanks — your message has been sent. I'll get back to you soon.",
+    "success": "Thanks, your message has been sent. I'll get back to you soon.",
     "error": "Something went wrong sending your message. Please try again or reach out on Instagram.",
     "socialFallback": "You can also reach me directly on"
   },
@@ -52,13 +92,8 @@
     "backHome": "Back to home",
     "backPortfolio": "View portfolio"
   },
-  "lightbox": {
-    "close": "Close",
-    "next": "Next photo",
-    "prev": "Previous photo"
-  },
   "footer": {
-    "copyright": "© {year} Tim",
+    "copyright": "© {year} Tim. Please ask before using any photo.",
     "contactLink": "Get in touch"
   }
 }

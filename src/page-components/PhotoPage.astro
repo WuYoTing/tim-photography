@@ -1,0 +1,165 @@
+---
+import { siteConfig } from "../config/site";
+import {
+  getAbsoluteUrl,
+  getLocalizedPath,
+  pickLocalized,
+  useTranslations,
+  type Locale,
+} from "../i18n/utils";
+import BaseLayout from "../layouts/BaseLayout.astro";
+import { fitScreenSizes, getLargeImage } from "../utils/images";
+import { getPhotoPath, getPhotos, type Photo } from "../utils/photos";
+
+interface Props {
+  photo: Photo;
+  locale: Locale;
+}
+
+const { photo, locale } = Astro.props;
+const t = useTranslations(locale);
+
+const siblings = await getPhotos(photo.category.slug);
+const index = siblings.findIndex((item) => item.slug === photo.slug);
+const previous: Photo | undefined = siblings[index - 1];
+const next: Photo | undefined = siblings[index + 1];
+
+const title = pickLocalized(photo.title, locale);
+const alt = pickLocalized(photo.alt, locale);
+const caption = photo.caption && pickLocalized(photo.caption, locale);
+const categoryLabel = pickLocalized(photo.category.label, locale);
+const categoryPath = getLocalizedPath(`/portfolio/${photo.category.slug}`, locale);
+const contactPath = getLocalizedPath("/contact", locale);
+const large = await getLargeImage(photo.image);
+
+const structuredData = [
+  {
+    "@type": "ImageObject",
+    name: title,
+    description: alt,
+    caption,
+    contentUrl: getAbsoluteUrl(large.fallback),
+    dateCreated: photo.date?.toISOString().slice(0, 10),
+    creator: {
+      "@type": "Person",
+      name: siteConfig.name,
+      url: getAbsoluteUrl(getLocalizedPath("/", locale)),
+    },
+    creditText: siteConfig.brand,
+    copyrightNotice: `© ${siteConfig.name}`,
+    acquireLicensePage: getAbsoluteUrl(contactPath),
+  },
+  {
+    "@type": "BreadcrumbList",
+    itemListElement: [
+      { name: t("portfolio.heading"), path: getLocalizedPath("/portfolio", locale) },
+      { name: categoryLabel, path: categoryPath },
+      { name: title, path: getLocalizedPath(getPhotoPath(photo), locale) },
+    ].map((item, position) => ({
+      "@type": "ListItem",
+      position: position + 1,
+      name: item.name,
+      item: getAbsoluteUrl(item.path),
+    })),
+  },
+];
+---
+
+<BaseLayout
+  title={title}
+  description={caption ? `${alt} (${caption})` : alt}
+  locale={locale}
+  path={getPhotoPath(photo)}
+  shareImage={{ name: photo.slug, alt }}
+  structuredData={structuredData}
+>
+  <article class="container photo-page">
+    <picture>
+      <source type="image/avif" srcset={large.avif} sizes={fitScreenSizes(large)} />
+      <img
+        class="protected-image"
+        src={large.fallback}
+        alt={alt}
+        width={large.width}
+        height={large.height}
+        style={`--ratio: ${(large.width / large.height).toFixed(4)}`}
+        fetchpriority="high"
+      />
+    </picture>
+
+    <h1>{title}</h1>
+    <p class="caption">
+      {caption && <>{caption}<br /></>}
+      <a class="text-link" href={categoryPath}>{categoryLabel}</a>
+    </p>
+
+    <nav class="photo-nav" aria-label={t("photo.navLabel")}>
+      {previous && (
+        <a class="previous" href={getLocalizedPath(getPhotoPath(previous), locale)} rel="prev">
+          <span>← {t("photo.previous")}</span>
+          {pickLocalized(previous.title, locale)}
+        </a>
+      )}
+      {next && (
+        <a class="next" href={getLocalizedPath(getPhotoPath(next), locale)} rel="next">
+          <span>{t("photo.next")} →</span>
+          {pickLocalized(next.title, locale)}
+        </a>
+      )}
+    </nav>
+
+    <a class="button" href={contactPath}>{t("photo.enquire")}</a>
+  </article>
+</BaseLayout>
+
+<style>
+  .photo-page {
+    padding-block: var(--space-2) var(--space-6);
+    text-align: center;
+  }
+
+  /* As large as possible without hiding the title below the edge of the screen. */
+  img {
+    width: min(100%, 78svh * var(--ratio));
+    height: auto;
+    margin-inline: auto;
+  }
+
+  h1 {
+    margin: var(--space-3) 0 var(--space-1);
+    font-size: 1.5rem;
+  }
+
+  .caption {
+    margin: 0;
+    color: var(--color-text-muted);
+  }
+
+  .photo-nav {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--space-2);
+    margin-block: var(--space-4);
+    padding-block: var(--space-2);
+    border-block: 1px solid var(--color-border);
+  }
+
+  .photo-nav a:hover {
+    text-decoration: underline;
+  }
+
+  .photo-nav span {
+    display: block;
+    color: var(--color-text-muted);
+    font-size: 0.875rem;
+  }
+
+  .previous {
+    text-align: left;
+  }
+
+  .next {
+    grid-column: 2;
+    text-align: right;
+  }
+</style>
