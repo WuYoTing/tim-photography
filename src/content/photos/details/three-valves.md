@@ -13,5 +13,4 @@ caption:
   zh-TW: "麥可王原創五重奏・Blue Note Taipei・2026"
 date: 2026-07-05
 order: 1
-featured: true
 ---

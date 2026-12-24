@@ -12,5 +12,5 @@ caption:
   en: "Tenor Showdown!, Blue Note Taipei, 2026"
   zh-TW: "Tenor Showdown!・Blue Note Taipei・2026"
 date: 2026-11-29
-order: 4
+order: 2
 ---

@@ -79,6 +79,6 @@ jobs:
           urls: |
             ${{ needs.deploy.outputs.page_url }}
             ${{ needs.deploy.outputs.page_url }}portfolio/live/
-            ${{ needs.deploy.outputs.page_url }}photo/bass-under-neon/
+            ${{ needs.deploy.outputs.page_url }}photo/beams/
           configPath: ./lighthouserc.json
           uploadArtifacts: true

@@ -12,5 +12,5 @@ caption:
   en: "Netflix & Trio, Our Music Stage, Taipei, 2026"
   zh-TW: "Netflix & Trio・Our Music Stage・2026"
 date: 2026-12-06
-order: 15
+order: 11
 ---

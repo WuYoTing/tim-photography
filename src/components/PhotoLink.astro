@@ -1,0 +1,56 @@
+---
+import { getImage } from "astro:assets";
+import type { HTMLAttributes } from "astro/types";
+import { getLocalizedPath, pickLocalized, type Locale } from "../i18n/utils";
+import { fitScreenSizes, getLargeImage } from "../utils/images";
+import { getPhotoPath, type Photo } from "../utils/photos";
+
+interface Props extends HTMLAttributes<"a"> {
+  photo: Photo;
+  locale: Locale;
+  /** The widths to make, in pixels, from small to large. */
+  widths: number[];
+  sizes: string;
+}
+
+const { photo, locale, widths, sizes, class: className, ...attributes } = Astro.props;
+
+const [large, avif, fallback] = await Promise.all([
+  getLargeImage(photo.image),
+  getImage({ src: photo.image, format: "avif", quality: 64, width: Math.max(...widths), widths }),
+  // Only browsers without AVIF support load this one, so a single size will do.
+  getImage({ src: photo.image, format: "jpg", quality: 74, width: widths[1] }),
+]);
+---
+
+{/* Works as a normal link to the photo's page. The lightbox takes over when it can. */}
+<a
+  {...attributes}
+  class:list={[className]}
+  href={getLocalizedPath(getPhotoPath(photo), locale)}
+  data-photo
+  data-title={pickLocalized(photo.title, locale)}
+  data-caption={photo.caption && pickLocalized(photo.caption, locale)}
+  data-avif={large.avif}
+  data-fallback={large.fallback}
+  data-width={large.width}
+  data-height={large.height}
+  data-sizes={fitScreenSizes(large)}
+  data-astro-prefetch="false"
+>
+  <picture>
+    {/* "auto" lets browsers that know it use the real width of a lazy image. */}
+    <source type="image/avif" srcset={avif.srcSet.attribute} sizes={`auto, ${sizes}`} />
+    <img
+      class="protected-image"
+      src={fallback.src}
+      alt={pickLocalized(photo.alt, locale)}
+      width={fallback.attributes.width}
+      height={fallback.attributes.height}
+      loading="lazy"
+      decoding="async"
+      sizes={`auto, ${sizes}`}
+    />
+  </picture>
+  <slot />
+</a>

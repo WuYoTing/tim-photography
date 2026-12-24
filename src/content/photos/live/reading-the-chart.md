@@ -12,5 +12,5 @@ caption:
   en: "Jam session, Continue Music Studio, 2026"
   zh-TW: "Jam Session・Continue Music Studio・2026"
 date: 2026-12-09
-order: 12
+order: 7
 ---

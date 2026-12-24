@@ -1,80 +1,43 @@
 ---
-import { Picture } from "astro:assets";
-import Lightbox from "./Lightbox.astro";
-import { getLocalizedPath, pickLocalized, type Locale } from "../i18n/utils";
-import { fitScreenSizes, getLargeImage } from "../utils/images";
-import { getPhotoPath, type Photo } from "../utils/photos";
+import PhotoLink from "./PhotoLink.astro";
+import { pickLocalized, type Locale } from "../i18n/utils";
+import type { Photo } from "../utils/photos";
 
 interface Props {
   photos: Photo[];
   locale: Locale;
-  /** How many photos to load straight away because they are visible without scrolling. */
-  eagerCount?: number;
 }
 
-const { photos, locale, eagerCount = 0 } = Astro.props;
+const { photos, locale } = Astro.props;
 
-const items = await Promise.all(
-  photos.map(async (photo, index) => {
-    const ratio = photo.image.width / photo.image.height;
-    const isLandscape = ratio > 1;
-    const isEager = index < eagerCount;
-    const large = await getLargeImage(photo.image);
-
-    // Estimated from the row heights in the styles below. For lazy images, browsers that support
-    // "auto" use the real width instead.
-    const sizes = [
+const items = photos.map((photo) => {
+  const ratio = photo.image.width / photo.image.height;
+  const isLandscape = ratio > 1;
+  return {
+    photo,
+    ratio,
+    widths: isLandscape ? [480, 800, 1280] : [360, 720, 1080],
+    // Estimated from the row heights in the styles below.
+    sizes: [
       `(min-width: 1200px) ${Math.round(ratio * 380)}px`,
       `(min-width: 768px) ${Math.round(ratio * 330)}px`,
       isLandscape ? "100vw" : "55vw",
-    ].join(", ");
-
-    return {
-      photo,
-      ratio,
-      large,
-      widths: isLandscape ? [480, 800, 1280] : [360, 720, 1080],
-      sizes: isEager ? sizes : `auto, ${sizes}`,
-      loading: isEager ? ("eager" as const) : ("lazy" as const),
-      fetchpriority: isEager && index === 0 ? ("high" as const) : ("auto" as const),
-    };
-  })
-);
+    ].join(", "),
+  };
+});
 ---
 
 <ul class="photo-grid">
-  {items.map(({ photo, ratio, large, widths, sizes, loading, fetchpriority }) => (
-    <li style={`--ratio: ${ratio.toFixed(4)}`}>
-      {/* Works as a normal link to the photo's page. The lightbox takes over when it can. */}
-      <a
-        href={getLocalizedPath(getPhotoPath(photo), locale)}
-        data-photo
-        data-title={pickLocalized(photo.title, locale)}
-        data-caption={photo.caption && pickLocalized(photo.caption, locale)}
-        data-avif={large.avif}
-        data-fallback={large.fallback}
-        data-sizes={fitScreenSizes(large)}
-        data-astro-prefetch="false"
-      >
-        <Picture
-          class="protected-image"
-          src={photo.image}
-          alt={pickLocalized(photo.alt, locale)}
-          formats={["avif"]}
-          quality={64}
-          width={widths[2]}
-          widths={widths}
-          sizes={sizes}
-          loading={loading}
-          fetchpriority={fetchpriority}
-        />
-        <span class="photo-title" aria-hidden="true">{pickLocalized(photo.title, locale)}</span>
-      </a>
+  {items.map(({ photo, ratio, widths, sizes }) => (
+    <li style={`--ratio: ${ratio.toFixed(4)}`} data-category={photo.category.slug}>
+      <PhotoLink class="photo" photo={photo} locale={locale} widths={widths} sizes={sizes}>
+        <span class="photo-title title-font" aria-hidden="true">
+          {pickLocalized(photo.title, locale)}
+        </span>
+      </PhotoLink>
     </li>
   ))}
 </ul>
-
-<Lightbox locale={locale} />
 
 <style>
   /*
@@ -90,7 +53,7 @@ const items = await Promise.all(
     padding: 0;
     display: flex;
     flex-wrap: wrap;
-    gap: 8px;
+    gap: 7px;
   }
 
   .photo-grid::after {
@@ -102,14 +65,14 @@ const items = await Promise.all(
     flex: calc(var(--ratio) * 100) 1 calc(var(--ratio) * var(--row-height));
   }
 
-  .photo-grid a {
+  .photo {
     display: block;
     position: relative;
     overflow: hidden;
-    background: var(--color-bg-elevated);
+    background: var(--color-placeholder);
   }
 
-  .photo-grid img {
+  .photo :global(img) {
     width: 100%;
     height: auto;
     aspect-ratio: var(--ratio);
@@ -123,13 +86,12 @@ const items = await Promise.all(
   @media (min-width: 768px) {
     .photo-grid {
       --row-height: 260px;
-      gap: 12px;
+      gap: 8px;
     }
   }
 
   @media (min-width: 1200px) {
     .photo-grid {
-      /* At full page width this fills both rows of the home page's selection exactly. */
       --row-height: 314px;
     }
   }
@@ -142,13 +104,13 @@ const items = await Promise.all(
       padding: var(--space-4) var(--space-2) 0.75rem;
       background: linear-gradient(transparent, rgba(0, 0, 0, 0.75));
       color: #fff;
-      font-size: 0.9rem;
+      font-size: 1.15rem;
       opacity: 0;
       transition: opacity 0.2s ease;
     }
 
-    .photo-grid a:hover .photo-title,
-    .photo-grid a:focus-visible .photo-title {
+    .photo:hover .photo-title,
+    .photo:focus-visible .photo-title {
       opacity: 1;
     }
   }

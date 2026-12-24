@@ -1,7 +1,9 @@
 ---
 import "../styles/global.css";
+import Fonts from "../components/Fonts.astro";
 import Footer from "../components/Footer.astro";
 import Header from "../components/Header.astro";
+import SelectionLoader from "../components/SelectionLoader.astro";
 import ThemeScript from "../components/ThemeScript.astro";
 import { siteConfig } from "../config/site";
 import {
@@ -26,9 +28,25 @@ interface Props {
   /** The preview for shared links: the name of a file made in src/pages/share/. */
   shareImage: { name: string; alt: string };
   structuredData?: Record<string, unknown>[];
+  /** "wide" gives a gallery most of the screen. */
+  sheet?: "wide";
+  /** Lays the menu over the photo at the top of the page, in this colour. */
+  headerInk?: "dark" | "light";
+  /** Loads the visitor's random selection of photos, for a gallery or loose prints. */
+  hasSelection?: boolean;
 }
 
-const { title, description, locale, path, shareImage, structuredData = [] } = Astro.props;
+const {
+  title,
+  description,
+  locale,
+  path,
+  shareImage,
+  structuredData = [],
+  sheet,
+  headerInk,
+  hasSelection = false,
+} = Astro.props;
 const t = useTranslations(locale);
 
 const base = import.meta.env.BASE_URL.replace(/\/$/, "");
@@ -64,6 +82,9 @@ const canonicalUrl = getAbsoluteUrl(getLocalizedPath(path, locale));
     <title>{fullTitle}</title>
     <meta name="description" content={description} />
     <meta name="robots" content="max-image-preview:large" />
+
+    <Fonts locale={locale} />
+    {hasSelection && <SelectionLoader locale={locale} />}
 
     <link rel="canonical" href={canonicalUrl} />
     {locales.map((item) => (
@@ -104,15 +125,69 @@ const canonicalUrl = getAbsoluteUrl(getLocalizedPath(path, locale));
   </head>
   <body>
     <a class="skip-link" href="#content">{t("nav.skipToContent")}</a>
-    <Header locale={locale} path={path} />
-    <main id="content" tabindex="-1">
-      <slot />
-    </main>
-    <Footer locale={locale} />
+    <div class="canvas">
+      <header class="masthead">
+        <a href={getLocalizedPath("/", locale)}>{siteConfig.brand}</a>
+      </header>
+      <div class:list={["sheet", sheet]}>
+        <Header locale={locale} path={path} ink={headerInk} />
+        <main id="content" tabindex="-1">
+          <slot />
+        </main>
+      </div>
+      <Footer locale={locale} path={path} />
+    </div>
   </body>
 </html>
 
 <style>
+  /* Prints may lie over the edge of the screen. This keeps the page from scrolling sideways. */
+  .canvas {
+    isolation: isolate;
+    overflow: hidden;
+    overflow: clip;
+  }
+
+  .masthead {
+    padding-block: 1.4rem 1.2rem;
+    text-align: center;
+  }
+
+  .masthead a {
+    display: inline-block;
+    padding: 0.5rem 1rem;
+    font-size: 1rem;
+    font-weight: 500;
+    letter-spacing: 0.24em;
+    /* Evens out the space that letter-spacing leaves after the last letter. */
+    text-indent: 0.24em;
+    text-transform: uppercase;
+  }
+
+  .sheet {
+    position: relative;
+    width: var(--sheet);
+    margin-inline: auto;
+    padding-bottom: calc(var(--footer-photo) - var(--footer-overhang) + var(--space-4));
+    border-radius: 6px;
+    background: var(--color-sheet);
+    box-shadow: var(--shadow-sheet);
+  }
+
+  @media (min-width: 768px) {
+    .masthead {
+      padding-block: 3.2rem 2.8rem;
+    }
+
+    .masthead a {
+      font-size: 1.3rem;
+    }
+
+    .sheet.wide {
+      width: min(100vw - 5rem, 84rem);
+    }
+  }
+
   main:focus {
     outline: none;
   }
@@ -123,8 +198,8 @@ const canonicalUrl = getAbsoluteUrl(getLocalizedPath(path, locale));
     left: var(--space-1);
     z-index: 100;
     padding: var(--space-1) var(--space-2);
-    background: var(--color-text);
-    color: var(--color-bg);
+    background: var(--color-button);
+    color: var(--color-button-text);
     transform: translateY(-200%);
   }
 

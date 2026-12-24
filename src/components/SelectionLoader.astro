@@ -1,0 +1,53 @@
+---
+import { getLocalizedPath, type Locale } from "../i18n/utils";
+import { getSelections } from "../utils/selections";
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const count = (await getSelections()).length;
+const path = getLocalizedPath("/selections", locale);
+const home = getLocalizedPath("/", "en");
+---
+
+{/* In <head>, so that the photos are on their way before the rest of the page is read. */}
+<script is:inline define:vars={{ count, path, home }}>
+  // One random selection of photos per visit. It stays the same while someone looks around the
+  // site, and changes when they reload the page or come back another time.
+  const [navigation] = performance.getEntriesByType("navigation");
+  const cameFromThisSite = document.referrer.startsWith(location.origin + home);
+  const isSameVisit =
+    navigation?.type === "back_forward" || (navigation?.type === "navigate" && cameFromThisSite);
+
+  let selection = null;
+  let previous = null;
+  try {
+    previous = localStorage.getItem("selection");
+    if (isSameVisit) selection = sessionStorage.getItem("selection");
+  } catch {
+    // Storage can be blocked. Every page then picks a selection of its own.
+  }
+  while (selection === null || (!isSameVisit && count > 1 && selection === previous)) {
+    selection = String(Math.floor(Math.random() * count) + 1);
+  }
+  try {
+    sessionStorage.setItem("selection", selection);
+    localStorage.setItem("selection", selection);
+  } catch {
+    // See above.
+  }
+
+  // src/scripts/selection.ts puts them on the page.
+  window.selectedPhotos = fetch(`${path}${selection}/`).then((response) => {
+    if (!response.ok) throw new Error(`Selection ${selection}: ${response.status}`);
+    return response.text();
+  });
+  // That script deals with a failed download. Until it runs, this keeps the browser from reporting it.
+  window.selectedPhotos.catch(() => {});
+</script>
+
+<script>
+  import "../scripts/selection";
+</script>

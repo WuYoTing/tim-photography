@@ -23,7 +23,7 @@ export async function getLargeImage(image: ImageMetadata): Promise<LargeImage> {
       width,
       format: "avif",
       quality: 72,
-      widths: [Math.round(width / 2), Math.round(width * 0.75), width],
+      widths: [Math.round(width * 0.6), width],
     }),
     // Only browsers without AVIF support load this one.
     getImage({ src: image, width: Math.round(width * 0.75), format: "jpg", quality: 84 }),

@@ -1,4 +1,5 @@
 ---
+import Lightbox from "../components/Lightbox.astro";
 import PhotoGrid from "../components/PhotoGrid.astro";
 import { categories, getCategory } from "../config/categories";
 import { siteConfig } from "../config/site";
@@ -11,6 +12,7 @@ import {
 } from "../i18n/utils";
 import BaseLayout from "../layouts/BaseLayout.astro";
 import { findPhoto, getPhotos } from "../utils/photos";
+import { getSelections } from "../utils/selections";
 
 interface Props {
   locale: Locale;
@@ -22,7 +24,8 @@ const { locale, categorySlug } = Astro.props;
 const t = useTranslations(locale);
 const category = categorySlug ? getCategory(categorySlug) : undefined;
 
-const photos = await getPhotos(categorySlug);
+const hasPhotos = (await getPhotos(categorySlug)).length > 0;
+const [firstSelection] = await getSelections();
 const sharePhoto = findPhoto(
   await getPhotos(),
   category?.cover ?? siteConfig.sharePhotos.portfolio
@@ -59,58 +62,100 @@ const tabs = [
       url: getAbsoluteUrl(getLocalizedPath(path, locale)),
     },
   ]}
+  sheet="wide"
+  hasSelection={hasPhotos}
 >
-  <div class="container page">
+  <div class="note">
     <h1>{heading}</h1>
-    {category && <p class="lead">{description}</p>}
-
-    <nav class="category-tabs" aria-label={t("portfolio.filterLabel")}>
-      {tabs.map((tab) => (
-        <a
-          href={getLocalizedPath(tab.path, locale)}
-          aria-current={tab.slug === category?.slug ? "page" : undefined}
-        >
-          {tab.label}
-        </a>
-      ))}
-    </nav>
-
-    {photos.length > 0 ? (
-      <PhotoGrid photos={photos} locale={locale} eagerCount={4} />
-    ) : (
-      <p class="lead">{t("portfolio.comingSoon")}</p>
-    )}
+    <p>{category ? description : t("home.featuredText")}</p>
   </div>
+
+  <nav class="category-tabs" aria-label={t("portfolio.filterLabel")}>
+    {tabs.map((tab) => (
+      <a
+        href={getLocalizedPath(tab.path, locale)}
+        aria-current={tab.slug === category?.slug ? "page" : undefined}
+      >
+        {tab.label}
+      </a>
+    ))}
+  </nav>
+
+  {hasPhotos ? (
+    <div class="photos" data-gallery={categorySlug ?? ""}>
+      {/* src/scripts/selection.ts replaces this with the visitor's own selection. */}
+      <noscript data-fallback>
+        <PhotoGrid
+          photos={firstSelection.filter((photo) => !category || photo.category === category)}
+          locale={locale}
+        />
+      </noscript>
+    </div>
+  ) : (
+    <p class="coming-soon">{t("portfolio.comingSoon")}</p>
+  )}
 </BaseLayout>
 
+<Lightbox locale={locale} />
+
 <style>
-  h1 {
-    margin-block: var(--space-2);
+  .note {
+    padding: var(--space-3) var(--space-2) var(--space-2);
   }
 
   .category-tabs {
     display: flex;
     flex-wrap: wrap;
-    gap: var(--space-1);
-    margin-block: var(--space-2) var(--space-3);
+    justify-content: center;
+    padding: 0 0.25rem var(--space-3);
   }
 
   .category-tabs a {
     display: inline-flex;
     align-items: center;
     min-height: 44px;
-    padding-inline: var(--space-2);
-    border: 1px solid var(--color-border);
+    padding-inline: 0.75rem;
     border-radius: 999px;
+    font-size: 0.9375rem;
   }
 
   .category-tabs a:hover {
-    border-color: var(--color-text);
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.45em;
   }
 
   .category-tabs a[aria-current] {
-    background: var(--color-text);
-    color: var(--color-bg);
-    border-color: var(--color-text);
+    background: var(--color-button);
+    color: var(--color-button-text);
+    text-decoration: none;
+  }
+
+  .photos {
+    /* Keeps the footer out of sight while the photos are on their way. */
+    min-height: 100svh;
+    padding: 0 0.6rem;
+  }
+
+  .coming-soon {
+    padding-block: var(--space-5);
+    color: var(--color-text-muted);
+    text-align: center;
+  }
+
+  @media (min-width: 768px) {
+    .category-tabs {
+      gap: 0.25rem;
+      padding-bottom: 2.4rem;
+    }
+
+    .category-tabs a {
+      padding-inline: 1.1rem;
+      letter-spacing: 0.04em;
+    }
+
+    .photos {
+      padding-inline: 2.6rem;
+    }
   }
 </style>

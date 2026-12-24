@@ -1,0 +1,28 @@
+---
+import { Font, fontData } from "astro:assets";
+import type { Locale } from "../i18n/utils";
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+
+const fonts = [
+  "--font-jost",
+  "--font-title-latin",
+  ...(locale === "zh-tw"
+    ? (["--font-title-chinese", "--font-title-chinese-photos"] as const)
+    : []),
+] as const;
+
+// Astro only warns when it cannot download a font. Stopping here keeps the site that is online as it
+// is, instead of replacing it with one that has lost its typefaces.
+for (const font of fonts) {
+  if (import.meta.env.PROD && !fontData[font]?.length) {
+    throw new Error(`The font ${font} could not be downloaded. Run the build again.`);
+  }
+}
+---
+
+{fonts.map((font) => <Font cssVariable={font} />)}

@@ -12,6 +12,5 @@ caption:
   en: "OverCook, Legacy Taipei, 2026"
   zh-TW: "煮過頭 OverCook・Legacy Taipei・2026"
 date: 2026-09-03
-order: 3
-featured: true
+order: 4
 ---

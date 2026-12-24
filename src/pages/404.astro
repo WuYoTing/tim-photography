@@ -1,13 +1,14 @@
 ---
 import "../styles/global.css";
 import { Picture } from "astro:assets";
+import Fonts from "../components/Fonts.astro";
 import ThemeScript from "../components/ThemeScript.astro";
 import { siteConfig } from "../config/site";
 import { getLocalizedPath, languageTags, locales, useTranslations } from "../i18n/utils";
 import { getPhotos } from "../utils/photos";
 
 const photos = await getPhotos();
-const photo = photos.find((item) => item.slug === "one-lamp") ?? photos[0];
+const photo = photos.find((item) => item.slug === "coast-road") ?? photos[0];
 const base = import.meta.env.BASE_URL.replace(/\/$/, "");
 ---
 
@@ -19,11 +20,13 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, "");
     <ThemeScript />
     <title>404 | {siteConfig.brand}</title>
     <meta name="robots" content="noindex" />
+    <Fonts locale="zh-tw" />
     <link rel="icon" type="image/svg+xml" href={`${base}/favicon.svg`} />
   </head>
   <body>
     <main>
       <Picture
+        class="print"
         src={photo.image}
         alt=""
         formats={["avif"]}
@@ -37,7 +40,12 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, "");
       {locales.map((locale) => {
         const t = useTranslations(locale);
         return (
-          <div lang={languageTags[locale]} data-locale={locale} hidden={locale !== "en"}>
+          <div
+            class="note"
+            lang={languageTags[locale]}
+            data-locale={locale}
+            hidden={locale !== "en"}
+          >
             <h1>{t("notFound.heading")}</h1>
             <p>{t("notFound.text")}</p>
             <a class="text-link" href={getLocalizedPath("/", locale)}>{t("notFound.backHome")}</a>
@@ -67,18 +75,20 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, "");
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: var(--space-2);
     padding: var(--space-3);
-    text-align: center;
   }
 
   img {
     width: 100%;
-    max-width: 480px;
+    max-width: 30rem;
     height: auto;
   }
 
+  .note[hidden] {
+    display: none;
+  }
+
   .text-link {
-    margin-inline: var(--space-1);
+    margin: var(--space-1) var(--space-1) 0;
   }
 </style>

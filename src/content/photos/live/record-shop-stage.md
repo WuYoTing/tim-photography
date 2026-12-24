@@ -12,5 +12,5 @@ caption:
   en: "Woman Do Jazz, Vinyl Decision, Taipei, 2026"
   zh-TW: "Woman Do Jazz・Vinyl Decision・2026"
 date: 2026-09-02
-order: 14
+order: 9
 ---

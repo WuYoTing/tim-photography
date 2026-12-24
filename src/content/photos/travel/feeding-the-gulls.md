@@ -12,5 +12,5 @@ caption:
   en: "Barcelona, Spain, 2026"
   zh-TW: "西班牙巴塞隆納・2026"
 date: 2026-02-24
-order: 3
+order: 5
 ---

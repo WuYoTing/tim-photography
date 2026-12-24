@@ -2,7 +2,8 @@
 // Runs in <head>, before anything is drawn, so a dark-mode visitor never sees a white flash.
 ---
 
-<meta name="theme-color" content="#ffffff" />
+{/* The colour of the browser's own bars. Both values match --color-canvas in global.css. */}
+<meta name="theme-color" content="#efefef" data-light="#efefef" data-dark="#111112" />
 <script is:inline>
   (function () {
     var theme = null;
@@ -15,7 +16,7 @@
       theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
     }
     document.documentElement.dataset.theme = theme;
-    document.querySelector('meta[name="theme-color"]').content =
-      theme === "dark" ? "#121212" : "#ffffff";
+    var themeColor = document.querySelector('meta[name="theme-color"]');
+    themeColor.content = themeColor.dataset[theme];
   })();
 </script>

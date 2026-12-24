@@ -1,0 +1,396 @@
+---
+import { useTranslations, type Locale } from "../i18n/utils";
+
+interface Print {
+  shape: "wide" | "tall";
+  side: "left" | "right";
+  /** How far down it starts, as part of the height of the block it belongs to. */
+  top: string;
+  /** Its width, and its distance from the middle column, as parts of the room at the side. */
+  width: number;
+  offset: number;
+}
+
+interface Props {
+  prints: Print[];
+  locale: Locale;
+  /** Leaves these out on phones, where they would take up room between the text. */
+  hideOnPhones?: boolean;
+  /** Says on the first print that it can be moved, until a visitor has moved one. */
+  showHint?: boolean;
+}
+
+const { prints, locale, hideOnPhones = false, showHint = false } = Astro.props;
+const t = useTranslations(locale);
+---
+
+{/* Photos that lie over the edges of the sheet, and that visitors can pick up and move. Belongs
+    inside an element with class "column". src/scripts/selection.ts puts the photos in. */}
+<div class:list={["loose", { "hide-on-phones": hideOnPhones }]}>
+  {prints.map(({ shape, side, top, width, offset }, index) => (
+    <div
+      class:list={["print", side]}
+      style={`--top: ${top}; --width: ${width}; --offset: ${offset}`}
+      data-slot={shape}
+      data-sizes="(min-width: 768px) 17vw, 52vw"
+    >
+      {showHint && index === 0 && (
+        <span class="hint" aria-hidden="true">{t("prints.dragHint")}</span>
+      )}
+    </div>
+  ))}
+</div>
+
+<script>
+  /*
+   * A mouse picks a print up as soon as it moves. On a touch screen a normal swipe has to keep
+   * scrolling the page, so there a print is picked up by dragging it sideways or by holding it for
+   * a moment. A click or tap that does not move still opens the photo.
+   */
+  const MOUSE_SLOP = 4;
+  const TOUCH_SLOP = 9;
+  const HOLD_TIME = 220;
+
+  const prints = [...document.querySelectorAll<HTMLElement>(".loose .print")];
+  const pile = [...prints];
+  const isCalm = matchMedia("(prefers-reduced-motion: reduce)");
+  const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
+
+  function putOnTop(print: HTMLElement) {
+    pile.push(...pile.splice(pile.indexOf(print), 1));
+    // Starts at 2, above the text and photos of the sheet, and stays below the menu.
+    pile.forEach((item, index) => (item.style.zIndex = String(2 + index)));
+  }
+
+  function hideHint() {
+    document.querySelector(".loose .hint")?.classList.add("is-done");
+    try {
+      localStorage.setItem("prints-moved", "yes");
+    } catch {
+      // Storage can be blocked. The hint is then back on the next page.
+    }
+  }
+
+  function makeMovable(print: HTMLElement) {
+    const table = print.closest<HTMLElement>(".canvas")!;
+    // Where the print lies now, measured from where the page put it.
+    let x = 0;
+    let y = 0;
+    let angle = 0;
+    // Pixels per millisecond.
+    let speedX = 0;
+    let speedY = 0;
+    let bounds = { left: 0, right: 0, top: 0, bottom: 0 };
+    let pointer: { id: number; startX: number; startY: number; x: number; y: number; time: number };
+    let isPressed = false;
+    let isHeld = false;
+    let wasMoved = false;
+    let holdTimer = 0;
+    let frame = 0;
+
+    // Browsers apply these before `scale` and `transform`, so a print that is held and therefore a
+    // little larger still moves exactly as far as the pointer.
+    function draw() {
+      print.style.translate = `${x}px ${y}px`;
+      print.style.rotate = `${angle}deg`;
+    }
+
+    function pickUp() {
+      isHeld = wasMoved = true;
+      clearTimeout(holdTimer);
+      cancelAnimationFrame(frame);
+      print.setPointerCapture(pointer.id);
+      print.classList.add("is-held");
+      putOnTop(print);
+      hideHint();
+
+      // The middle of a print has to stay on the table, so that none can get lost.
+      const paper = print.getBoundingClientRect();
+      const room = table.getBoundingClientRect();
+      const middleX = paper.left + paper.width / 2 - x;
+      const middleY = paper.top + paper.height / 2 - y;
+      bounds = {
+        left: room.left - middleX,
+        right: room.right - middleX,
+        top: room.top + print.offsetHeight / 2 - middleY,
+        bottom: room.bottom - print.offsetHeight / 2 - middleY,
+      };
+    }
+
+    function moveBy(stepX: number, stepY: number) {
+      const nextX = clamp(x + stepX, bounds.left, bounds.right);
+      const nextY = clamp(y + stepY, bounds.top, bounds.bottom);
+      // A print that slides against the edge of the table comes back a little.
+      if (nextX !== x + stepX) speedX *= -0.35;
+      if (nextY !== y + stepY) speedY *= -0.35;
+      x = nextX;
+      y = nextY;
+    }
+
+    /** Lets go of the print: it slides on for a moment and stays slightly crooked. */
+    function drop() {
+      isHeld = false;
+      print.classList.remove("is-held");
+      if (isCalm.matches) return;
+
+      const restingAngle = clamp(speedX * 6, -5, 5);
+      let last = performance.now();
+      const slide = (now: number) => {
+        const time = clamp(now - last, 1, 40);
+        last = now;
+        moveBy(speedX * time, speedY * time);
+        speedX *= 0.9945 ** time;
+        speedY *= 0.9945 ** time;
+        angle += (restingAngle - angle) * (1 - 0.988 ** time);
+        draw();
+        if (Math.hypot(speedX, speedY) > 0.01 || Math.abs(restingAngle - angle) > 0.05) {
+          frame = requestAnimationFrame(slide);
+        }
+      };
+      frame = requestAnimationFrame(slide);
+    }
+
+    print.addEventListener("pointerdown", (event) => {
+      if (!event.isPrimary || event.button !== 0) return;
+      isPressed = true;
+      wasMoved = false;
+      speedX = speedY = 0;
+      const { pageX, pageY, pointerId, timeStamp } = event;
+      pointer = { id: pointerId, startX: pageX, startY: pageY, x: pageX, y: pageY, time: timeStamp };
+      if (event.pointerType !== "mouse") holdTimer = window.setTimeout(pickUp, HOLD_TIME);
+    });
+
+    print.addEventListener("pointermove", (event) => {
+      if (!isPressed || event.pointerId !== pointer.id) return;
+      const fromStartX = Math.abs(event.pageX - pointer.startX);
+      const fromStartY = Math.abs(event.pageY - pointer.startY);
+
+      if (!isHeld) {
+        const isMouse = event.pointerType === "mouse";
+        if (Math.hypot(fromStartX, fromStartY) < (isMouse ? MOUSE_SLOP : TOUCH_SLOP)) return;
+        if (!isMouse && fromStartY > fromStartX) {
+          // An upward or downward swipe: this is the page being scrolled.
+          isPressed = false;
+          clearTimeout(holdTimer);
+          return;
+        }
+        pickUp();
+      }
+
+      const time = Math.max(1, event.timeStamp - pointer.time);
+      const stepX = event.pageX - pointer.x;
+      const stepY = event.pageY - pointer.y;
+      speedX += (stepX / time - speedX) * 0.4;
+      speedY += (stepY / time - speedY) * 0.4;
+      pointer = { ...pointer, x: event.pageX, y: event.pageY, time: event.timeStamp };
+      moveBy(stepX, stepY);
+      if (!isCalm.matches) angle += (clamp(speedX * 5, -7, 7) - angle) * 0.15;
+      draw();
+    });
+
+    for (const type of ["pointerup", "pointercancel"] as const) {
+      print.addEventListener(type, (event) => {
+        if (!isPressed || event.pointerId !== pointer.id) return;
+        isPressed = false;
+        clearTimeout(holdTimer);
+        if (!isHeld) return;
+        // Held still before letting go: it should not slide away.
+        if (event.timeStamp - pointer.time > 80) speedX = speedY = 0;
+        drop();
+        // The click that belongs to this movement comes right after it.
+        setTimeout(() => (wasMoved = false), 60);
+      });
+    }
+
+    print.addEventListener(
+      "click",
+      (event) => {
+        if (!wasMoved) return;
+        event.preventDefault();
+        event.stopImmediatePropagation();
+      },
+      { capture: true }
+    );
+    print.addEventListener("dragstart", (event) => event.preventDefault());
+    print.addEventListener("contextmenu", (event) => isHeld && event.preventDefault());
+    // Keeps the page still while a finger holds a print.
+    print.addEventListener("touchmove", (event) => isHeld && event.preventDefault(), {
+      passive: false,
+    });
+
+    // Another screen width means another layout, so everything goes back to its place.
+    let width = innerWidth;
+    window.addEventListener("resize", () => {
+      if (innerWidth === width) return;
+      width = innerWidth;
+      cancelAnimationFrame(frame);
+      x = y = angle = speedX = speedY = 0;
+      print.style.translate = print.style.rotate = "";
+    });
+  }
+
+  for (const print of prints) {
+    makeMovable(print);
+    print.classList.add("is-movable");
+  }
+
+  try {
+    if (localStorage.getItem("prints-moved")) hideHint();
+  } catch {
+    // Storage can be blocked. The hint is then shown again.
+  }
+</script>
+
+<style>
+  /* On phones: two prints on top of each other, wider than the sheet. */
+  .loose {
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    width: 100vw;
+    margin: var(--space-4) calc(50% - 50vw) var(--space-3);
+  }
+
+  .hide-on-phones {
+    display: none;
+  }
+
+  .print {
+    display: block;
+    position: relative;
+    width: 51vw;
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+    touch-action: pan-y pinch-zoom;
+  }
+
+  .print:not(:has(a)) {
+    display: none;
+  }
+
+  .print:nth-child(2) {
+    width: 53vw;
+    margin: 4.5rem 0 0 -8vw;
+  }
+
+  .print :global(img) {
+    width: 100%;
+    height: auto;
+  }
+
+  .print :global(a) {
+    -webkit-touch-callout: none;
+    -webkit-user-drag: none;
+  }
+
+  .is-movable {
+    cursor: grab;
+    transition: scale 0.25s ease, box-shadow 0.25s ease;
+  }
+
+  .is-held {
+    cursor: grabbing;
+    scale: 1.05;
+    box-shadow: 26px 38px 60px rgb(0 0 0 / 0.38), 6px 10px 18px rgb(0 0 0 / 0.16);
+  }
+
+  /* Only of use when the script runs. */
+  .hint {
+    display: none;
+  }
+
+  .is-movable .hint {
+    display: block;
+    position: absolute;
+    bottom: 0.7rem;
+    left: 50%;
+    padding: 0.1rem 0.85rem;
+    border-radius: 999px;
+    background: rgb(250 250 252 / 0.94);
+    color: #232325;
+    font-size: 0.8125rem;
+    white-space: nowrap;
+    translate: -50% 0;
+    transition: opacity 0.3s ease;
+  }
+
+  .hint.is-done {
+    opacity: 0;
+  }
+
+  @media (min-width: 768px) {
+    .loose {
+      display: contents;
+    }
+
+    /* Narrow screens leave little room, so there every print has the same width and place. */
+    .print,
+    .print:nth-child(2) {
+      --room: min(var(--aside), 11.5rem);
+      --w: 0.66;
+      --o: 0.2;
+      position: absolute;
+      top: var(--top);
+      z-index: 2;
+      width: calc(var(--room) * var(--w));
+      margin: 0;
+    }
+
+    .left {
+      right: calc(100% + var(--room) * var(--o));
+    }
+
+    .right {
+      left: calc(100% + var(--room) * var(--o));
+    }
+  }
+
+  @media (min-width: 1100px) {
+    .print,
+    .print:nth-child(2) {
+      --room: min(var(--aside), 32rem);
+      --w: var(--width);
+      --o: var(--offset);
+    }
+  }
+
+  @media (hover: hover) {
+    .is-movable:not(.is-held):hover {
+      scale: 1.025;
+      box-shadow: 20px 30px 52px rgb(0 0 0 / 0.36), 4px 7px 14px rgb(0 0 0 / 0.16);
+    }
+  }
+
+  /* While the page scrolls, each print drifts a little against the sheet, as if it lay above it.
+     Not written as "animation: …", because the build would merge the timeline into that shorthand
+     and browsers reject the result. */
+  @supports (animation-timeline: view()) {
+    @media (min-width: 768px) and (prefers-reduced-motion: no-preference) {
+      .print {
+        animation-name: drift;
+        animation-timing-function: linear;
+        animation-fill-mode: both;
+        animation-timeline: view();
+      }
+
+      .left {
+        --drift: 1.4rem;
+      }
+
+      .right {
+        --drift: 2.4rem;
+      }
+    }
+  }
+
+  @keyframes drift {
+    from {
+      transform: translateY(var(--drift));
+    }
+
+    to {
+      transform: translateY(calc(-1 * var(--drift)));
+    }
+  }
+</style>

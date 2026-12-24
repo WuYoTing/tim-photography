@@ -12,5 +12,5 @@ caption:
   en: "Naoshima, Japan, 2026"
   zh-TW: "日本直島・2026"
 date: 2026-10-27
-order: 4
+order: 3
 ---

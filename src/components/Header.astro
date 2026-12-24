@@ -11,14 +11,15 @@ import {
 interface Props {
   locale: Locale;
   path: string;
+  /** Set when the menu lies over a photo: the colour that can be read on it. */
+  ink?: "dark" | "light";
 }
 
-const { locale, path } = Astro.props;
+const { locale, path, ink } = Astro.props;
 const t = useTranslations(locale);
 const otherLocale = getOtherLocale(locale);
 
 const navItems = [
-  { key: "nav.home", path: "/" },
   { key: "nav.portfolio", path: "/portfolio" },
   { key: "nav.about", path: "/about" },
   { key: "nav.contact", path: "/contact" },
@@ -32,70 +33,78 @@ function getCurrent(itemPath: string) {
 }
 ---
 
-<header class="site-header">
-  <div class="container header-inner">
-    <a class="logo" href={getLocalizedPath("/", locale)}>{siteConfig.brand}</a>
+<div class="bar" data-ink={ink}>
+  <nav id="main-nav" class="main-nav" aria-label={t("nav.label")}>
+    <a
+      class="signature title-font"
+      href={getLocalizedPath("/", locale)}
+      aria-label={`${siteConfig.name}, ${t("nav.home")}`}
+      aria-current={getCurrent("/")}
+    >
+      {siteConfig.name}
+    </a>
+    <ul>
+      {navItems.map((item) => (
+        <li>
+          <a href={getLocalizedPath(item.path, locale)} aria-current={getCurrent(item.path)}>
+            {t(item.key)}
+          </a>
+        </li>
+      ))}
+    </ul>
+  </nav>
 
-    <nav id="main-nav" class="main-nav" aria-label={t("nav.label")}>
-      <ul>
-        {navItems.map((item) => (
-          <li>
-            <a href={getLocalizedPath(item.path, locale)} aria-current={getCurrent(item.path)}>
-              {t(item.key)}
-            </a>
-          </li>
-        ))}
-      </ul>
-    </nav>
+  <button
+    id="theme-toggle"
+    class="icon-button"
+    type="button"
+    data-label-to-dark={t("theme.toDark")}
+    data-label-to-light={t("theme.toLight")}
+    aria-label={t("theme.toDark")}
+  >
+    <svg class="icon-sun" aria-hidden="true" viewBox="0 0 24 24" width="19" height="19">
+      <circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="1.5"></circle>
+      <path
+        d="M12 2.5v2.5M12 19v2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M2.5 12H5M19 12h2.5M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"
+        stroke="currentColor"
+        stroke-width="1.5"
+        stroke-linecap="round"></path>
+    </svg>
+    <svg class="icon-moon" aria-hidden="true" viewBox="0 0 24 24" width="19" height="19">
+      <path
+        d="M19.5 14.3A8 8 0 0 1 9.7 4.5a8 8 0 1 0 9.8 9.8Z"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.5"
+        stroke-linejoin="round"></path>
+    </svg>
+  </button>
 
-    <div class="header-controls">
-      <a
-        id="language-link"
-        class="language-link"
-        href={getLocalizedPath(path, otherLocale)}
-        lang={languageTags[otherLocale]}
-        hreflang={languageTags[otherLocale]}
-        data-locale={otherLocale}
-      >
-        {t("language.switchTo")}
-      </a>
+  <a
+    id="language-link"
+    class="language-link"
+    href={getLocalizedPath(path, otherLocale)}
+    lang={languageTags[otherLocale]}
+    hreflang={languageTags[otherLocale]}
+    data-locale={otherLocale}
+  >
+    <span>{t("language.switchTo")}</span>
+  </a>
 
-      <button
-        id="theme-toggle"
-        class="icon-button"
-        type="button"
-        data-label-to-dark={t("theme.toDark")}
-        data-label-to-light={t("theme.toLight")}
-        aria-label={t("theme.toDark")}
-      >
-        <svg class="icon-sun" aria-hidden="true" viewBox="0 0 24 24" width="20" height="20">
-          <circle cx="12" cy="12" r="4" fill="currentColor"></circle>
-          <path
-            d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"
-            stroke="currentColor"
-            stroke-width="2"
-            stroke-linecap="round"></path>
-        </svg>
-        <svg class="icon-moon" aria-hidden="true" viewBox="0 0 24 24" width="20" height="20">
-          <path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z" fill="currentColor"></path>
-        </svg>
-      </button>
-
-      <button
-        id="menu-toggle"
-        class="icon-button menu-toggle"
-        type="button"
-        aria-expanded="false"
-        aria-controls="main-nav"
-        aria-label={t("nav.menuToggle")}
-      >
-        <svg aria-hidden="true" viewBox="0 0 24 24" width="24" height="24">
-          <path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2"></path>
-        </svg>
-      </button>
-    </div>
-  </div>
-</header>
+  <button
+    id="menu-toggle"
+    class="icon-button menu-toggle"
+    type="button"
+    aria-expanded="false"
+    aria-controls="main-nav"
+    aria-label={t("nav.menuToggle")}
+  >
+    <svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22">
+      <path d="M3 8h18M3 16h18" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"
+      ></path>
+    </svg>
+  </button>
+</div>
 
 <script>
   function remember(key: string, value: string) {
@@ -117,6 +126,9 @@ function getCurrent(itemPath: string) {
   menuToggle?.addEventListener("click", () => {
     setMenuOpen(menuToggle.getAttribute("aria-expanded") !== "true");
   });
+  document.addEventListener("click", (event) => {
+    if (event.target instanceof Element && !event.target.closest(".bar")) setMenuOpen(false);
+  });
   document.addEventListener("keydown", (event) => {
     if (event.key !== "Escape" || menuToggle?.getAttribute("aria-expanded") !== "true") return;
     setMenuOpen(false);
@@ -137,9 +149,8 @@ function getCurrent(itemPath: string) {
   themeToggle?.addEventListener("click", () => {
     const theme = root.dataset.theme === "dark" ? "light" : "dark";
     root.dataset.theme = theme;
-    document
-      .querySelector('meta[name="theme-color"]')
-      ?.setAttribute("content", theme === "dark" ? "#121212" : "#ffffff");
+    const themeColor = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+    if (themeColor) themeColor.content = themeColor.dataset[theme] ?? "";
     remember("theme", theme);
     updateThemeLabel();
   });
@@ -153,76 +164,105 @@ function getCurrent(itemPath: string) {
 </script>
 
 <style>
-  .site-header {
-    position: sticky;
-    top: 0;
-    z-index: 50;
-    background: var(--color-bg);
-    border-bottom: 1px solid var(--color-border);
-  }
-
-  .header-inner {
+  .bar {
+    position: relative;
+    z-index: 20;
     display: flex;
     align-items: center;
-    min-height: 64px;
+    min-height: 60px;
+    padding-inline: 1.1rem 0.4rem;
   }
 
-  .logo {
-    margin-right: auto;
-    padding-block: var(--space-1);
-    font-weight: 600;
-    letter-spacing: 0.02em;
-    white-space: nowrap;
+  .bar[data-ink] {
+    position: absolute;
+    inset: 0 0 auto;
+  }
+
+  .bar[data-ink="dark"] {
+    color: #232325;
+  }
+
+  .bar[data-ink="light"] {
+    color: #fff;
   }
 
   .main-nav {
+    flex: 1;
+  }
+
+  .signature {
+    display: inline-block;
+    padding: 0.4rem 0.6rem 0.4rem 0;
+    font-size: 1.5rem;
+    letter-spacing: 0;
+  }
+
+  /* On phones the links drop down as a small sheet of their own. */
+  .main-nav ul {
     display: none;
     position: absolute;
-    inset-inline: 0;
     top: 100%;
-    padding: var(--space-1) var(--space-2) var(--space-2);
-    background: var(--color-bg);
-    border-bottom: 1px solid var(--color-border);
-  }
-
-  .main-nav.is-open {
-    display: block;
-  }
-
-  .main-nav ul {
-    list-style: none;
+    right: 0.75rem;
+    min-width: 13rem;
     margin: 0;
-    padding: 0;
+    padding: 0.6rem 1.6rem;
+    border: 1px solid var(--color-line);
+    border-radius: 4px;
+    background: var(--color-sheet);
+    color: var(--color-text);
+    box-shadow: var(--shadow-print);
+    list-style: none;
   }
 
-  .main-nav a {
+  .main-nav.is-open ul {
     display: block;
-    padding-block: 0.6rem;
   }
 
-  .main-nav a[aria-current] {
-    font-weight: 600;
+  .main-nav li a {
+    display: block;
+    padding-block: 0.7rem;
+    letter-spacing: 0.08em;
+  }
+
+  .main-nav li a:hover {
     text-decoration: underline;
-    text-underline-offset: 0.3em;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.45em;
   }
 
-  .header-controls,
+  .main-nav li a[aria-current] {
+    font-weight: 500;
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.45em;
+  }
+
   .language-link {
-    display: flex;
+    display: inline-flex;
     align-items: center;
+    min-height: 44px;
+    padding-inline: 0.2rem;
+    font-size: 0.875rem;
+    white-space: nowrap;
   }
 
-  .language-link {
-    min-height: 44px;
-    padding-inline: var(--space-1);
-    white-space: nowrap;
+  .language-link span {
+    padding: 0.1rem 0.75rem;
+    border: 1px solid currentColor;
+    border-radius: 999px;
+  }
+
+  .language-link:hover span {
+    background: var(--color-button);
+    border-color: var(--color-button);
+    color: var(--color-button-text);
   }
 
   .icon-button {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 40px;
+    width: 44px;
     height: 44px;
     padding: 0;
     border: none;
@@ -231,10 +271,8 @@ function getCurrent(itemPath: string) {
     cursor: pointer;
   }
 
-  .language-link:hover,
-  .icon-button:hover,
-  .main-nav a:hover {
-    color: var(--color-text-muted);
+  .icon-button:hover {
+    opacity: 0.65;
   }
 
   /* The icon shows the mode a click switches to. */
@@ -247,19 +285,10 @@ function getCurrent(itemPath: string) {
     display: block;
   }
 
-  @media (min-width: 375px) {
-    .logo {
-      font-size: 1.1rem;
-    }
-
-    .icon-button {
-      width: 44px;
-    }
-  }
-
   @media (min-width: 768px) {
-    .header-inner {
-      gap: var(--space-3);
+    .bar {
+      min-height: 72px;
+      padding-inline: 1.8rem 1.6rem;
     }
 
     .menu-toggle {
@@ -267,15 +296,25 @@ function getCurrent(itemPath: string) {
     }
 
     .main-nav {
-      display: block;
-      position: static;
-      padding: 0;
-      border: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
     }
 
-    .main-nav ul {
+    .main-nav ul,
+    .main-nav.is-open ul {
       display: flex;
-      gap: var(--space-3);
+      gap: 1.8rem;
+      position: static;
+      padding: 0 0.6rem 0 0;
+      border: 0;
+      background: none;
+      color: inherit;
+      box-shadow: none;
+    }
+
+    .main-nav li a {
+      font-size: 0.9375rem;
     }
   }
 </style>

@@ -12,5 +12,5 @@ caption:
   en: "Seto Inland Sea, Japan, 2026"
   zh-TW: "日本瀨戶內海・2026"
 date: 2026-10-27
-order: 2
+order: 1
 ---

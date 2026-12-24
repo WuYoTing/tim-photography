@@ -12,5 +12,5 @@ caption:
   en: "Ben Holt & The Soul Imposters, Blue Note Taipei, 2026"
   zh-TW: "Ben Holt & The Soul Imposters・Blue Note Taipei・2026"
 date: 2026-08-23
-order: 18
+order: 14
 ---

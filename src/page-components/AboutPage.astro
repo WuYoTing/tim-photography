@@ -1,6 +1,8 @@
 ---
 import { Picture } from "astro:assets";
 import profileImage from "../assets/profile.jpg";
+import Lightbox from "../components/Lightbox.astro";
+import LoosePrints from "../components/LoosePrints.astro";
 import { siteConfig } from "../config/site";
 import { getLocalizedPath, pickLocalized, useTranslations, type Locale } from "../i18n/utils";
 import BaseLayout from "../layouts/BaseLayout.astro";
@@ -20,83 +22,89 @@ const t = useTranslations(locale);
   locale={locale}
   path="/about"
   shareImage={{ name: PROFILE_SHARE_IMAGE, alt: t("about.portraitAlt") }}
+  hasSelection
 >
-  <div class="container page">
-    <h1>{t("about.heading")}</h1>
-
-    <div class="about-layout">
-      <Picture
-        class="about-portrait protected-image"
-        src={profileImage}
-        alt={t("about.portraitAlt")}
-        formats={["avif"]}
-        width={800}
-        widths={[400, 600, 800]}
-        sizes="(min-width: 768px) 380px, 100vw"
-        loading="eager"
-        fetchpriority="high"
-      />
-
-      <div class="about-copy">
-        <p>{t("about.bioParagraph1")}</p>
-        <p>{t("about.bioParagraph2")}</p>
-        <p>{t("about.bioParagraph3")}</p>
-        <p>
-          {t("about.bioParagraph4")}{" "}
-          <a class="text-link" href={getLocalizedPath("/contact", locale)}>
-            {t("about.contactLink")}
-          </a>
-        </p>
-
-        <h2>{t("about.venuesHeading")}</h2>
-        <ul>
-          {siteConfig.venues.map((venue) => <li>{pickLocalized(venue, locale)}</li>)}
-        </ul>
-
-        <h2>{t("about.gearHeading")}</h2>
-        <p>{t("about.gearText")}</p>
-      </div>
+  <div class="column">
+    <div class="note">
+      <h1>{t("about.heading")}</h1>
     </div>
+
+    <Picture
+      class="portrait print protected-image"
+      src={profileImage}
+      alt={t("about.portraitAlt")}
+      formats={["avif"]}
+      width={960}
+      widths={[480, 720, 960]}
+      sizes="(min-width: 768px) 24rem, 80vw"
+      loading="eager"
+      fetchpriority="high"
+    />
+
+    <div class="copy">
+      <p>{t("about.bioParagraph1")}</p>
+      <p>{t("about.bioParagraph2")}</p>
+      <p>{t("about.bioParagraph3")}</p>
+      <p>
+        {t("about.bioParagraph4")}{" "}
+        <a class="text-link" href={getLocalizedPath("/contact", locale)}>
+          {t("about.contactLink")}
+        </a>
+      </p>
+    </div>
+
+    <div class="note">
+      <h2>{t("about.venuesHeading")}</h2>
+      <ul>
+        {siteConfig.venues.map((venue) => <li>{pickLocalized(venue, locale)}</li>)}
+      </ul>
+    </div>
+
+    <div class="note">
+      <h2>{t("about.gearHeading")}</h2>
+      <p>{t("about.gearText")}</p>
+    </div>
+
+    <LoosePrints
+      locale={locale}
+      hideOnPhones
+      prints={[
+        { shape: "tall", side: "right", top: "14%", width: 0.42, offset: 0.2 },
+        { shape: "wide", side: "left", top: "56%", width: 0.5, offset: 0.2 },
+      ]}
+    />
   </div>
 </BaseLayout>
 
+<Lightbox locale={locale} />
+
 <style>
-  .about-layout {
-    display: grid;
-    gap: var(--space-3);
-    margin-top: var(--space-3);
-  }
-
-  .about-portrait {
-    width: 100%;
-    max-width: 420px;
+  .portrait {
+    width: min(100%, 24rem);
     height: auto;
+    margin-inline: auto;
   }
 
-  .about-copy {
-    max-width: 640px;
+  .copy {
+    margin-top: var(--space-5);
   }
 
-  .about-copy > p:first-child {
-    margin-top: 0;
+  .copy p {
+    margin: 0 0 1.1rem;
   }
 
   h2 {
-    margin: var(--space-4) 0 var(--space-1);
-    font-size: 1.25rem;
+    font-size: clamp(1.45rem, 1.2rem + 0.9vw, 1.85rem);
   }
 
   ul {
-    columns: 2;
-    margin: 0;
-    padding-left: 1.1em;
-  }
-
-  @media (min-width: 768px) {
-    .about-layout {
-      grid-template-columns: 380px 1fr;
-      gap: var(--space-5);
-      align-items: start;
-    }
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.15rem 1.4rem;
+    margin: var(--space-2) 0 0;
+    padding: 0;
+    color: var(--color-text-muted);
+    list-style: none;
   }
 </style>

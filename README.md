@@ -47,7 +47,7 @@ npm run preview   # 預覽 build 產出
      zh-TW: "Blue Note Taipei・2026"
    date: 2026-12-24        # 選填
    order: 10               # 數字越小排越前面
-   featured: true          # 選填：出現在首頁精選
+   featured: true          # 選填：這次抽到它的話，優先放在首頁
    ---
    ```
 
@@ -57,11 +57,21 @@ npm run preview   # 預覽 build 產出
 
 | 想改什麼 | 改哪裡 |
 | --- | --- |
-| 首頁大圖、分享預覽圖、社群連結、拍攝場地清單 | `src/config/site.ts` |
+| 首頁大圖、頁尾照片、每次隨機顯示多少照片、分享預覽圖、社群連結、拍攝場地清單 | `src/config/site.ts` |
 | 分類的名稱、說明與封面，新增分類 | `src/config/categories.ts`（在陣列加一筆即可，不用改版型） |
 | 頁面上的文字 | `src/i18n/zh-tw.json` 與 `src/i18n/en.json`，兩邊的 key 要一致 |
-| 顏色、字型、間距 | `src/styles/global.css` |
+| 顏色、間距、字級 | `src/styles/global.css` |
+| 換字型 | `astro.config.mjs` 的 `fonts` |
 | 個人照 | `src/assets/profile.jpg` |
+
+## 每次造訪看到不同的照片
+
+訪客每次進站只會看到整個照片庫的 1/10，重新整理或下次再來就換一批；在站內逛的時候保持同一批。
+
+- 建置時會把照片像發牌一樣分成很多份，每份都含各分類的 1/10（每類至少 6 張，所以照片不多時會看到比 1/10 多），程式在 `src/utils/selections.ts`。
+- 比例、每類最少張數和份數在 `src/config/site.ts` 的 `selections`。
+- 首頁的六格與兩側的浮動照片也從同一份裡挑。首頁大圖、中間的大圖和頁尾照片是固定的。
+- 每張照片仍有自己的網址，分享出去的連結永遠看得到。
 
 ## 聯絡表單
 
@@ -70,6 +80,8 @@ npm run preview   # 預覽 build 產出
 ## 部署
 
 推送到 `master` 後，GitHub Actions 會自動檢查、建置並部署，最後對線上網站跑一次 Lighthouse。
+
+建置時會從 Google Fonts 下載字型，再跟網站一起發佈，訪客不會連到 Google。如果當時剛好連不上，建置會停下來，線上網站維持原樣，重跑一次即可。
 
 ### 換成自己的網域
 

@@ -5,7 +5,7 @@ export interface Category {
   /** Page title and search result title, so it names the subject and the city. */
   pageTitle: { en: string; "zh-TW": string };
   description: { en: string; "zh-TW": string };
-  /** The slug of the photo on the home page's category card and in shared links. */
+  /** The slug of the photo in shared links to this category. */
   cover: string;
 }
 
@@ -28,7 +28,7 @@ export const categories: Category[] = [
       en: "Slow shutter, open ears. What a performance looks like when the picture lasts as long as the phrase.",
       "zh-TW": "把快門放慢，讓一段樂句留在一張照片裡。",
     },
-    cover: "piano-in-pink",
+    cover: "light-across-the-bars",
   },
   {
     slug: "details",
@@ -38,7 +38,7 @@ export const categories: Category[] = [
       en: "Mallets, valves, strings and shoes: the quiet things around the music.",
       "zh-TW": "琴槌、活塞、琴弦與鞋尖，音樂旁邊那些安靜的東西。",
     },
-    cover: "trumpet-at-rest",
+    cover: "three-valves",
   },
   {
     slug: "travel",

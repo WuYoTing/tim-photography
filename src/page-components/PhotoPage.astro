@@ -9,7 +9,7 @@ import {
 } from "../i18n/utils";
 import BaseLayout from "../layouts/BaseLayout.astro";
 import { fitScreenSizes, getLargeImage } from "../utils/images";
-import { getPhotoPath, getPhotos, type Photo } from "../utils/photos";
+import { getPhotoPath, type Photo } from "../utils/photos";
 
 interface Props {
   photo: Photo;
@@ -18,11 +18,6 @@ interface Props {
 
 const { photo, locale } = Astro.props;
 const t = useTranslations(locale);
-
-const siblings = await getPhotos(photo.category.slug);
-const index = siblings.findIndex((item) => item.slug === photo.slug);
-const previous: Photo | undefined = siblings[index - 1];
-const next: Photo | undefined = siblings[index + 1];
 
 const title = pickLocalized(photo.title, locale);
 const alt = pickLocalized(photo.alt, locale);
@@ -73,11 +68,11 @@ const structuredData = [
   shareImage={{ name: photo.slug, alt }}
   structuredData={structuredData}
 >
-  <article class="container photo-page">
-    <picture>
+  <article>
+    <picture class="photo">
       <source type="image/avif" srcset={large.avif} sizes={fitScreenSizes(large)} />
       <img
-        class="protected-image"
+        class="protected-image print"
         src={large.fallback}
         alt={alt}
         width={large.width}
@@ -87,79 +82,36 @@ const structuredData = [
       />
     </picture>
 
-    <h1>{title}</h1>
-    <p class="caption">
-      {caption && <>{caption}<br /></>}
+    <div class="note">
+      <h1>{title}</h1>
+      {caption && <p>{caption}</p>}
       <a class="text-link" href={categoryPath}>{categoryLabel}</a>
-    </p>
-
-    <nav class="photo-nav" aria-label={t("photo.navLabel")}>
-      {previous && (
-        <a class="previous" href={getLocalizedPath(getPhotoPath(previous), locale)} rel="prev">
-          <span>← {t("photo.previous")}</span>
-          {pickLocalized(previous.title, locale)}
-        </a>
-      )}
-      {next && (
-        <a class="next" href={getLocalizedPath(getPhotoPath(next), locale)} rel="next">
-          <span>{t("photo.next")} →</span>
-          {pickLocalized(next.title, locale)}
-        </a>
-      )}
-    </nav>
-
-    <a class="button" href={contactPath}>{t("photo.enquire")}</a>
+    </div>
   </article>
 </BaseLayout>
 
 <style>
-  .photo-page {
-    padding-block: var(--space-2) var(--space-6);
-    text-align: center;
+  article {
+    padding-bottom: var(--space-2);
   }
 
-  /* As large as possible without hiding the title below the edge of the screen. */
-  img {
-    width: min(100%, 78svh * var(--ratio));
+  /* At most three quarters of the screen's height. A wide photo lies over both edges of the sheet. */
+  .photo {
+    display: flex;
+    justify-content: center;
+    width: 100vw;
+    margin-inline: calc(50% - 50vw);
+    padding-top: 0.25rem;
+  }
+
+  .photo img {
+    width: min(100vw, 76svh * var(--ratio));
     height: auto;
-    margin-inline: auto;
   }
 
-  h1 {
-    margin: var(--space-3) 0 var(--space-1);
-    font-size: 1.5rem;
-  }
-
-  .caption {
-    margin: 0;
-    color: var(--color-text-muted);
-  }
-
-  .photo-nav {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: var(--space-2);
-    margin-block: var(--space-4);
-    padding-block: var(--space-2);
-    border-block: 1px solid var(--color-border);
-  }
-
-  .photo-nav a:hover {
-    text-decoration: underline;
-  }
-
-  .photo-nav span {
-    display: block;
-    color: var(--color-text-muted);
-    font-size: 0.875rem;
-  }
-
-  .previous {
-    text-align: left;
-  }
-
-  .next {
-    grid-column: 2;
-    text-align: right;
+  @media (min-width: 768px) {
+    .photo img {
+      width: min(100vw - 7rem, 80rem, 76svh * var(--ratio));
+    }
   }
 </style>

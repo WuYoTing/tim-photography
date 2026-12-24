@@ -42,7 +42,7 @@ const t = useTranslations(locale);
     </svg>
   </button>
   <div class="info" aria-live="polite">
-    <p class="title"></p>
+    <p class="title title-font"></p>
     <p class="caption"></p>
   </div>
 </dialog>
@@ -51,11 +51,12 @@ const t = useTranslations(locale);
   /** What this script keeps in the browser history while a photo is open. */
   type LightboxState = { lightbox?: number } | null;
 
-  function setUpLightbox(dialog: HTMLDialogElement, links: HTMLAnchorElement[]) {
+  function setUpLightbox(dialog: HTMLDialogElement) {
     const find = (selector: string) => dialog.querySelector<HTMLElement>(selector)!;
     const stage = find(".stage");
     const pageTitle = document.title;
-    const pictures = new Map<number, HTMLPictureElement>();
+    const pictures = new Map<HTMLAnchorElement, HTMLPictureElement>();
+    let links: HTMLAnchorElement[] = [];
     let current = 0;
 
     const wrap = (index: number) => (index + links.length) % links.length;
@@ -63,11 +64,12 @@ const t = useTranslations(locale);
 
     /** Creating a picture also starts its download, which is how neighbours are preloaded. */
     function getPicture(index: number) {
-      const existing = pictures.get(index);
+      const link = links[index];
+      const existing = pictures.get(link);
       if (existing) return existing;
 
-      const { avif = "", fallback = "", sizes = "" } = links[index].dataset;
-      const thumbnail = links[index].querySelector("img")!;
+      const { avif = "", fallback = "", sizes = "", width, height } = link.dataset;
+      const thumbnail = link.querySelector("img")!;
 
       const source = document.createElement("source");
       source.type = "image/avif";
@@ -77,16 +79,19 @@ const t = useTranslations(locale);
       const image = document.createElement("img");
       image.className = "protected-image";
       image.alt = thumbnail.alt;
-      image.width = Number(thumbnail.getAttribute("width"));
-      image.height = Number(thumbnail.getAttribute("height"));
-      image.style.setProperty("--ratio", String(image.width / image.height));
-      // The thumbnail is already loaded, so show it until the large version arrives.
-      if (thumbnail.currentSrc) image.style.backgroundImage = `url("${thumbnail.currentSrc}")`;
+      image.width = Number(width);
+      image.height = Number(height);
+      const ratio = image.width / image.height;
+      image.style.setProperty("--ratio", String(ratio));
+      // The thumbnail is already loaded, so show it until the large version arrives. One that was
+      // trimmed to another shape would make the photo jump.
+      const isWhole = Math.abs(thumbnail.naturalWidth / thumbnail.naturalHeight - ratio) < 0.02;
+      if (isWhole) image.style.backgroundImage = `url("${thumbnail.currentSrc}")`;
 
       const picture = document.createElement("picture");
       picture.append(source, image);
       image.src = fallback;
-      pictures.set(index, picture);
+      pictures.set(link, picture);
       return picture;
     }
 
@@ -118,7 +123,7 @@ const t = useTranslations(locale);
 
     window.addEventListener("popstate", () => {
       const index = getOpenIndex();
-      if (index === undefined) {
+      if (index === undefined || !links[index]) {
         dialog.close();
         return;
       }
@@ -128,17 +133,19 @@ const t = useTranslations(locale);
 
     dialog.addEventListener("close", () => {
       document.title = pageTitle;
-      links[current].focus();
+      links[current]?.focus();
       if (getOpenIndex() !== undefined) history.back();
     });
 
-    links.forEach((link, index) => {
-      link.addEventListener("click", (event) => {
-        // Leave "open in a new tab" and similar clicks to the browser.
-        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-        event.preventDefault();
-        open(index);
-      });
+    document.addEventListener("click", (event) => {
+      if (!(event.target instanceof Element)) return;
+      const link = event.target.closest<HTMLAnchorElement>("a[data-photo]");
+      // Leave "open in a new tab" and similar clicks to the browser.
+      if (!link || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      // Looked up now, because the photos are put on the page by a script.
+      links = [...document.querySelectorAll<HTMLAnchorElement>("a[data-photo]")];
+      open(links.indexOf(link));
     });
 
     find(".close").addEventListener("click", () => dialog.close());
@@ -176,8 +183,7 @@ const t = useTranslations(locale);
   }
 
   const dialog = document.querySelector<HTMLDialogElement>("#lightbox");
-  const links = [...document.querySelectorAll<HTMLAnchorElement>("a[data-photo]")];
-  if (dialog && links.length > 0) setUpLightbox(dialog, links);
+  if (dialog) setUpLightbox(dialog);
 </script>
 
 <style is:global>
@@ -270,10 +276,11 @@ const t = useTranslations(locale);
 
   .lightbox .info p {
     margin: 0;
+    text-wrap: balance;
   }
 
   .lightbox .title {
-    font-weight: 600;
+    font-size: 1.35rem;
   }
 
   .lightbox .caption,

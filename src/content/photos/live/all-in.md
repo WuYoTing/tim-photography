@@ -12,6 +12,5 @@ caption:
   en: "Okayama, Japan, 2026"
   zh-TW: "日本岡山・2026"
 date: 2026-10-27
-order: 6
-featured: true
+order: 1
 ---

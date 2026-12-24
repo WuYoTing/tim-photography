@@ -1,4 +1,6 @@
 ---
+import Lightbox from "../components/Lightbox.astro";
+import LoosePrints from "../components/LoosePrints.astro";
 import { siteConfig } from "../config/site";
 import { pickLocalized, useTranslations, type Locale } from "../i18n/utils";
 import BaseLayout from "../layouts/BaseLayout.astro";
@@ -27,10 +29,13 @@ const shootTypes = [
   locale={locale}
   path="/contact"
   shareImage={{ name: sharePhoto.slug, alt: pickLocalized(sharePhoto.alt, locale) }}
+  hasSelection
 >
-  <div class="container page contact-page">
-    <h1>{t("contact.heading")}</h1>
-    <p class="lead">{t("contact.intro")}</p>
+  <div class="column">
+    <div class="note">
+      <h1>{t("contact.heading")}</h1>
+      <p>{t("contact.intro")}</p>
+    </div>
 
     {/* The action and method are used only when JavaScript is unavailable. Without them the
         browser would put everything the visitor typed into the page address. */}
@@ -81,8 +86,19 @@ const shootTypes = [
       {t("contact.socialFallback")}{" "}
       <a href={siteConfig.social.instagram} target="_blank" rel="noopener noreferrer">Instagram</a>
     </p>
+
+    <LoosePrints
+      locale={locale}
+      hideOnPhones
+      prints={[
+        { shape: "wide", side: "left", top: "22%", width: 0.52, offset: 0.17 },
+        { shape: "tall", side: "right", top: "48%", width: 0.4, offset: 0.24 },
+      ]}
+    />
   </div>
 </BaseLayout>
+
+<Lightbox locale={locale} />
 
 <script>
   const form = document.querySelector<HTMLFormElement>("#contact-form");
@@ -119,20 +135,17 @@ const shootTypes = [
 </script>
 
 <style>
-  .contact-page {
-    max-width: 592px;
-  }
-
   form {
     display: flex;
     flex-direction: column;
-    gap: 0.4rem;
-    margin-top: var(--space-3);
+    gap: 0.2rem;
+    max-width: 29rem;
+    margin-inline: auto;
   }
 
   label {
-    margin-top: var(--space-2);
-    font-weight: 600;
+    margin-top: 1.1rem;
+    font-weight: 500;
   }
 
   .optional,
@@ -151,12 +164,25 @@ const shootTypes = [
   textarea {
     width: 100%;
     min-height: 44px;
-    padding: 0.6rem;
-    border: 1px solid var(--color-field-border);
-    border-radius: 4px;
-    background: var(--color-bg-elevated);
+    padding: 0.5rem 0;
+    border: 0;
+    border-bottom: 1px solid var(--color-field-line);
+    border-radius: 0;
+    background: transparent;
     color: var(--color-text);
     font: inherit;
+  }
+
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible {
+    border-color: var(--color-text);
+    outline: none;
+    box-shadow: 0 1px 0 var(--color-text);
+  }
+
+  option {
+    background: var(--color-sheet);
   }
 
   textarea {
@@ -169,13 +195,17 @@ const shootTypes = [
   }
 
   .button {
-    align-self: flex-start;
-    margin-top: var(--space-3);
+    align-self: center;
+    margin-top: var(--space-4);
   }
 
   .button:disabled {
     opacity: 0.6;
     cursor: default;
+  }
+
+  #contact-status {
+    text-align: center;
   }
 
   #contact-status[data-state="error"] {
@@ -187,8 +217,9 @@ const shootTypes = [
   }
 
   .social-fallback {
-    margin-top: var(--space-3);
+    margin-top: var(--space-2);
     color: var(--color-text-muted);
+    text-align: center;
   }
 
   .social-fallback a {

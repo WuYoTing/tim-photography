@@ -18,16 +18,17 @@
   "home": {
     "title": "Live Music Photographer in Taipei",
     "description": "Tim photographs jazz clubs, festivals and concert stages in Taipei, and travels with a camera in between.",
+    "heading": "Light by the stage",
     "tagline": "Live music, stage and travel photography. Based in Taipei.",
-    "viewPortfolio": "View portfolio",
-    "book": "Book a shoot",
     "intro": "I'm a photographer based in Taipei, Taiwan. Many evenings you'll find me at the edge of a stage, photographing jazz and live music. In between, I travel.",
     "learnMore": "More about me",
     "featuredHeading": "Selected work",
+    "featuredText": "From jazz clubs to concert stages, with a few moments from the road. Every visit shows different photos.",
     "viewAll": "See all photos",
-    "categoriesHeading": "Browse by subject",
-    "ctaHeading": "Got a show coming up?",
-    "ctaText": "Tell me the date, the venue and what you need."
+    "categoriesHeading": "Browse by subject"
+  },
+  "prints": {
+    "dragHint": "Drag me"
   },
   "portfolio": {
     "title": "Portfolio",
@@ -36,12 +37,6 @@
     "filterLabel": "Photo categories",
     "filterAll": "All",
     "comingSoon": "More coming soon."
-  },
-  "photo": {
-    "previous": "Previous",
-    "next": "Next",
-    "navLabel": "More photos",
-    "enquire": "Book a shoot"
   },
   "lightbox": {
     "label": "Photo viewer",
@@ -61,7 +56,7 @@
     "contactLink": "Get in touch",
     "venuesHeading": "Places I've photographed at",
     "gearHeading": "Gear I shoot with",
-    "gearText": "I usually shoot with a Sony A7M3 paired with a Tamron 28-200mm or a Sony 85mm F1.8."
+    "gearText": "I usually shoot with a Sony A7M3 paired with a Tamron 28‑200mm or a Sony 85mm F1.8."
   },
   "contact": {
     "title": "Contact",
@@ -93,7 +88,9 @@
     "backPortfolio": "View portfolio"
   },
   "footer": {
-    "copyright": "© {year} Tim. Please ask before using any photo.",
-    "contactLink": "Get in touch"
+    "heading": "Got a show coming up?",
+    "text": "Tell me the date, the venue and what you need.",
+    "book": "Book a shoot",
+    "copyright": "© {year} Tim. Please ask before using any photo."
   }
 }

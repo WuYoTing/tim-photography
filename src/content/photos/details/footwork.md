@@ -12,5 +12,5 @@ caption:
   en: "Marsalis Bar, Taipei, 2026"
   zh-TW: "Marsalis Bar・2026"
 date: 2026-09-25
-order: 6
+order: 3
 ---

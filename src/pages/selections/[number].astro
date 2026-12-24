@@ -1,0 +1,24 @@
+---
+import PhotoGrid from "../../components/PhotoGrid.astro";
+import { getSelections } from "../../utils/selections";
+import type { Photo } from "../../utils/photos";
+
+// Only the photos, without a page around them: src/scripts/selection.ts puts them on other pages.
+export const partial = true;
+
+export async function getStaticPaths() {
+  const selections = await getSelections();
+  return selections.map((photos, index) => ({
+    params: { number: String(index + 1) },
+    props: { photos },
+  }));
+}
+
+interface Props {
+  photos: Photo[];
+}
+
+const { photos } = Astro.props;
+---
+
+<PhotoGrid photos={photos} locale="en" />

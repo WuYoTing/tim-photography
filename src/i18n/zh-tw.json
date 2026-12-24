@@ -18,16 +18,17 @@
   "home": {
     "title": "台北現場演出攝影師",
     "description": "Tim 在台北拍攝爵士俱樂部、音樂節與演唱會，其他時間帶著相機旅行。",
+    "heading": "舞台邊的光",
     "tagline": "現場演出、舞台與旅行攝影｜台北",
-    "viewPortfolio": "看作品",
-    "book": "預約拍攝",
     "intro": "我是 Tim，一位在台北的攝影師。很多個晚上，我都在舞台邊拍爵士與現場演出；其他時間，就帶著相機去旅行。",
     "learnMore": "進一步了解我",
     "featuredHeading": "精選作品",
+    "featuredText": "從爵士俱樂部到演唱會，也有旅途中的片刻。每次來，看到的照片都不一樣。",
     "viewAll": "看全部作品",
-    "categoriesHeading": "依主題瀏覽",
-    "ctaHeading": "有演出需要拍攝嗎？",
-    "ctaText": "告訴我日期、場地和你的需求。"
+    "categoriesHeading": "依主題瀏覽"
+  },
+  "prints": {
+    "dragHint": "拖拖看"
   },
   "portfolio": {
     "title": "作品集",
@@ -36,12 +37,6 @@
     "filterLabel": "作品分類",
     "filterAll": "全部",
     "comingSoon": "敬請期待，內容陸續更新中。"
-  },
-  "photo": {
-    "previous": "上一張",
-    "next": "下一張",
-    "navLabel": "更多作品",
-    "enquire": "預約拍攝"
   },
   "lightbox": {
     "label": "照片檢視",
@@ -61,7 +56,7 @@
     "contactLink": "聯絡我",
     "venuesHeading": "拍攝過的場地與活動",
     "gearHeading": "拍攝工具",
-    "gearText": "我慣用 Sony A7M3，搭配 Tamron 28-200mm 或 Sony 85mm F1.8 定焦鏡。"
+    "gearText": "我慣用 Sony A7M3，搭配 Tamron 28‑200mm 或 Sony 85mm F1.8 定焦鏡。"
   },
   "contact": {
     "title": "聯絡方式",
@@ -93,7 +88,9 @@
     "backPortfolio": "瀏覽作品集"
   },
   "footer": {
-    "copyright": "© {year} Tim，使用照片前請先詢問。",
-    "contactLink": "聯絡我"
+    "heading": "有演出需要拍攝嗎？",
+    "text": "告訴我日期、場地和你的需求。",
+    "book": "預約拍攝",
+    "copyright": "© {year} Tim，使用照片前請先詢問。"
   }
 }
