@@ -45,11 +45,12 @@ const t = useTranslations(locale);
   /*
    * A mouse picks a print up as soon as it moves. On a touch screen a normal swipe has to keep
    * scrolling the page, so there a print is picked up by dragging it sideways or by holding it for
-   * a moment. A click or tap that does not move still opens the photo.
+   * about as long as phones ask for elsewhere. A click or tap that does not move the print opens
+   * the photo, however long it takes.
    */
   const MOUSE_SLOP = 4;
   const TOUCH_SLOP = 9;
-  const HOLD_TIME = 220;
+  const HOLD_TIME = 450;
 
   const prints = [...document.querySelectorAll<HTMLElement>(".loose .print")];
   const pile = [...prints];
@@ -85,6 +86,7 @@ const t = useTranslations(locale);
     let isPressed = false;
     let isHeld = false;
     let wasMoved = false;
+    let ignoresClicks = false;
     let holdTimer = 0;
     let frame = 0;
 
@@ -96,13 +98,12 @@ const t = useTranslations(locale);
     }
 
     function pickUp() {
-      isHeld = wasMoved = true;
+      isHeld = true;
       clearTimeout(holdTimer);
       cancelAnimationFrame(frame);
       print.setPointerCapture(pointer.id);
       print.classList.add("is-held");
       putOnTop(print);
-      hideHint();
 
       // The middle of a print has to stay on the table, so that none can get lost.
       const paper = print.getBoundingClientRect();
@@ -164,10 +165,11 @@ const t = useTranslations(locale);
       if (!isPressed || event.pointerId !== pointer.id) return;
       const fromStartX = Math.abs(event.pageX - pointer.startX);
       const fromStartY = Math.abs(event.pageY - pointer.startY);
+      const isMouse = event.pointerType === "mouse";
+      const isFar = Math.hypot(fromStartX, fromStartY) >= (isMouse ? MOUSE_SLOP : TOUCH_SLOP);
 
       if (!isHeld) {
-        const isMouse = event.pointerType === "mouse";
-        if (Math.hypot(fromStartX, fromStartY) < (isMouse ? MOUSE_SLOP : TOUCH_SLOP)) return;
+        if (!isFar) return;
         if (!isMouse && fromStartY > fromStartX) {
           // An upward or downward swipe: this is the page being scrolled.
           isPressed = false;
@@ -175,6 +177,10 @@ const t = useTranslations(locale);
           return;
         }
         pickUp();
+      }
+      if (isFar && !wasMoved) {
+        wasMoved = true;
+        hideHint();
       }
 
       const time = Math.max(1, event.timeStamp - pointer.time);
@@ -197,22 +203,29 @@ const t = useTranslations(locale);
         // Held still before letting go: it should not slide away.
         if (event.timeStamp - pointer.time > 80) speedX = speedY = 0;
         drop();
-        // The click that belongs to this movement comes right after it.
-        setTimeout(() => (wasMoved = false), 60);
+        // The click that belongs to this movement comes right after it. After a long press some
+        // browsers send one and others do not, so it is ignored as well and the photo opened here.
+        const isLongTap = type === "pointerup" && !wasMoved;
+        ignoresClicks = true;
+        setTimeout(() => {
+          ignoresClicks = false;
+          if (isLongTap) print.querySelector("a")?.click();
+        }, 60);
       });
     }
 
     print.addEventListener(
       "click",
       (event) => {
-        if (!wasMoved) return;
+        if (!ignoresClicks) return;
         event.preventDefault();
         event.stopImmediatePropagation();
       },
       { capture: true }
     );
     print.addEventListener("dragstart", (event) => event.preventDefault());
-    print.addEventListener("contextmenu", (event) => isHeld && event.preventDefault());
+    // Some phones open a menu a little before the print is picked up. That would end the touch.
+    print.addEventListener("contextmenu", (event) => isPressed && event.preventDefault());
     // Keeps the page still while a finger holds a print.
     print.addEventListener("touchmove", (event) => isHeld && event.preventDefault(), {
       passive: false,

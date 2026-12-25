@@ -15,7 +15,7 @@ import {
   type Locale,
 } from "../i18n/utils";
 import BaseLayout from "../layouts/BaseLayout.astro";
-import { findPhoto, getPhotos } from "../utils/photos";
+import { findPhoto, getPhotoPath, getPhotos } from "../utils/photos";
 import { getSelections } from "../utils/selections";
 
 interface Props {
@@ -26,6 +26,8 @@ const { locale } = Astro.props;
 const t = useTranslations(locale);
 
 const TILE_COUNT = 6;
+/** So many of the tiles are kept for live music, which is what most clients come for. */
+const LIVE_TILE_COUNT = 3;
 
 const { hero, portrait } = siteConfig.home;
 const photos = await getPhotos();
@@ -76,6 +78,7 @@ const structuredData = [
   <section
     class="hero"
     data-ink={hero.ink}
+    data-shows={getLocalizedPath(getPhotoPath(heroPhoto), locale)}
     style={`--phone-focus: ${hero.phoneFocus}; --wide-focus: ${hero.wideFocus}`}
   >
     <Picture
@@ -131,8 +134,12 @@ const structuredData = [
 
     {/* src/scripts/selection.ts puts photos in here, and in the loose prints. */}
     <ul class="tiles">
-      {Array.from({ length: TILE_COUNT }, () => (
-        <li data-slot="tile" data-sizes="(min-width: 768px) 13rem, 45vw"></li>
+      {Array.from({ length: TILE_COUNT }, (_, index) => (
+        <li
+          data-slot="tile"
+          data-category={index < LIVE_TILE_COUNT ? "live" : undefined}
+          data-sizes="(min-width: 768px) 13rem, 45vw"
+        ></li>
       ))}
     </ul>
     <noscript data-fallback>

@@ -2,7 +2,7 @@
 import { Picture } from "astro:assets";
 import { siteConfig } from "../config/site";
 import { getLocalizedPath, useTranslations, type Locale } from "../i18n/utils";
-import { findPhoto, getPhotos } from "../utils/photos";
+import { findPhoto, getPhotoPath, getPhotos } from "../utils/photos";
 
 interface Props {
   locale: Locale;
@@ -18,7 +18,7 @@ const isContactPage = path === "/contact";
 ---
 
 <footer>
-  <div class="closing-photo column print">
+  <div class="closing-photo column print" data-shows={getLocalizedPath(getPhotoPath(photo), locale)}>
     <Picture
       class="protected-image"
       src={photo.image}

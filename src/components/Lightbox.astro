@@ -44,6 +44,8 @@ const t = useTranslations(locale);
   <div class="info" aria-live="polite">
     <p class="title title-font"></p>
     <p class="caption"></p>
+    {/* Only for screen readers: announces what can be seen on the photo along with its title. */}
+    <p class="description"></p>
   </div>
 </dialog>
 
@@ -63,7 +65,7 @@ const t = useTranslations(locale);
     const getOpenIndex = () => (history.state as LightboxState)?.lightbox;
 
     /** Creating a picture also starts its download, which is how neighbours are preloaded. */
-    function getPicture(index: number) {
+    function getPicture(index: number): HTMLPictureElement {
       const link = links[index];
       const existing = pictures.get(link);
       if (existing) return existing;
@@ -98,13 +100,24 @@ const t = useTranslations(locale);
     function show(index: number) {
       current = index;
       const { title = "", caption = "" } = links[index].dataset;
-      stage.replaceChildren(getPicture(index));
+      const picture = getPicture(index);
+      const image = picture.querySelector("img")!;
+      stage.replaceChildren(picture);
       find(".title").textContent = title;
       find(".caption").textContent = caption;
+      find(".description").textContent = image.alt;
       find(".count").textContent = `${index + 1} / ${links.length}`;
       document.title = `${title} | ${dialog.dataset.brand}`;
-      getPicture(wrap(index + 1));
-      getPicture(wrap(index - 1));
+
+      // The neighbours have to wait for this photo. On a slow connection it would otherwise share
+      // the line with them and take much longer to appear.
+      const loadNeighbours = () => {
+        if (!dialog.open || current !== index) return;
+        getPicture(wrap(index + 1));
+        getPicture(wrap(index - 1));
+      };
+      if (image.complete) loadNeighbours();
+      else image.addEventListener("load", loadNeighbours, { once: true });
     }
 
     // While a photo is open the address bar shows its own page, so it can be copied and shared,
@@ -287,6 +300,14 @@ const t = useTranslations(locale);
   .lightbox .count {
     color: #b5b5b5;
     font-size: 0.875rem;
+  }
+
+  .lightbox .description {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
   }
 
   .lightbox .count {
