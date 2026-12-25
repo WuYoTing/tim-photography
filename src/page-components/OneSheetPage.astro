@@ -1,0 +1,269 @@
+---
+import { renderSVG } from "uqr";
+import Lightbox from "../components/Lightbox.astro";
+import PhotoGrid from "../components/PhotoGrid.astro";
+import { siteConfig } from "../config/site";
+import { listedVenues } from "../config/venues";
+import {
+  getAbsoluteUrl,
+  getLocalizedPath,
+  pickLocalized,
+  useTranslations,
+  type Locale,
+} from "../i18n/utils";
+import BaseLayout from "../layouts/BaseLayout.astro";
+import { findPhoto, getPhotos } from "../utils/photos";
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const t = useTranslations(locale);
+
+const { photos: slugs, email } = siteConfig.oneSheet;
+const allPhotos = await getPhotos();
+const photos = slugs.map((slug) => findPhoto(allPhotos, slug));
+const [cover] = photos;
+
+const contactPath = getLocalizedPath("/contact", locale);
+const contactUrl = getAbsoluteUrl(contactPath);
+const instagramName = "@" + new URL(siteConfig.social.instagram).pathname.replaceAll("/", "");
+/** Addresses are easier to read, and to type from paper, without "https://". */
+const shorten = (url: string) => url.replace(/^https:\/\//, "").replace(/\/$/, "");
+---
+
+<BaseLayout
+  title={t("oneSheet.title")}
+  description={t("oneSheet.description")}
+  locale={locale}
+  path="/one-sheet"
+  shareImage={{ name: cover.slug, alt: pickLocalized(cover.alt, locale) }}
+>
+  <article>
+    <div class="note">
+      <h1>{t("oneSheet.heading")}</h1>
+      <p>{t("oneSheet.intro")}</p>
+    </div>
+
+    <PhotoGrid photos={photos} locale={locale} rowRatio={3.6} />
+
+    <div class="facts">
+      <section>
+        <h2 class="label">{t("oneSheet.shootsLabel")}</h2>
+        <p>{t("oneSheet.shoots")}</p>
+        <h2 class="label">{t("about.venuesHeading")}</h2>
+        <ul>
+          {listedVenues.map((venue) => <li>{pickLocalized(venue, locale)}</li>)}
+        </ul>
+      </section>
+
+      <section class="contact">
+        <div>
+          <h2 class="label">{t("oneSheet.contactLabel")}</h2>
+          <p>
+            {email && (
+              <>
+                <a class="text-link" href={`mailto:${email}`}>{email}</a>
+                <br />
+              </>
+            )}
+            <a class="text-link" href={contactPath}>{t("oneSheet.scan")}</a>
+            <span class="on-paper">{shorten(contactUrl)}</span>
+            <br />
+            <a class="text-link" href={siteConfig.social.instagram} target="_blank" rel="noopener noreferrer">
+              Instagram {instagramName}
+            </a>
+          </p>
+        </div>
+        {/* Only on paper, where nobody can click on anything. */}
+        <div class="code" aria-hidden="true" set:html={renderSVG(contactUrl, { border: 0 })} />
+      </section>
+    </div>
+
+    <p class="actions">
+      <button id="share" class="button" type="button" data-copied={t("oneSheet.copied")} hidden>
+        {t("oneSheet.share")}
+      </button>
+      <button id="print" class="text-link" type="button" hidden>{t("oneSheet.print")}</button>
+    </p>
+  </article>
+</BaseLayout>
+
+<Lightbox locale={locale} />
+
+<script>
+  const shareButton = document.querySelector<HTMLButtonElement>("#share");
+  const printButton = document.querySelector<HTMLButtonElement>("#print");
+
+  // Phones have a menu with LINE and the like. Elsewhere the link is copied.
+  shareButton?.addEventListener("click", async () => {
+    const url = location.origin + location.pathname;
+    if (matchMedia("(pointer: coarse)").matches && navigator.share) {
+      // Fails when the visitor closes the menu again, which is fine.
+      await navigator.share({ title: document.title, url }).catch(() => {});
+      return;
+    }
+    await navigator.clipboard.writeText(url);
+    const label = shareButton.textContent;
+    shareButton.textContent = shareButton.dataset.copied ?? "";
+    setTimeout(() => (shareButton.textContent = label), 2000);
+  });
+  printButton?.addEventListener("click", () => print());
+
+  // They need this script, so they are only shown when it runs.
+  if (shareButton) shareButton.hidden = false;
+  if (printButton) printButton.hidden = false;
+</script>
+
+<style>
+  article {
+    padding-inline: 0.6rem;
+  }
+
+  .note {
+    padding: var(--space-4) var(--space-2);
+  }
+
+  .facts {
+    display: grid;
+    gap: var(--space-4);
+    padding: var(--space-5) var(--space-2) var(--space-3);
+  }
+
+  .label {
+    margin: 0;
+    font-family: var(--font-sans);
+    text-indent: 0;
+    text-transform: none;
+  }
+
+  .label:lang(zh) {
+    padding-left: 0;
+    letter-spacing: 0.2em;
+  }
+
+  .facts p {
+    margin: 0.35rem 0 0;
+    color: var(--color-text-muted);
+  }
+
+  .facts p + .label {
+    margin-top: var(--space-3);
+  }
+
+  .facts ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 1.1rem;
+    margin: 0.35rem 0 0;
+    padding: 0;
+    color: var(--color-text-muted);
+    list-style: none;
+  }
+
+  .code,
+  .on-paper {
+    display: none;
+  }
+
+  .actions {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-1);
+    margin: 0;
+    padding-bottom: var(--space-3);
+  }
+
+  button.text-link {
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+  }
+
+  @media (min-width: 768px) {
+    article {
+      padding-inline: 2.6rem;
+    }
+
+    .facts {
+      grid-template-columns: 3fr 2fr;
+      padding-inline: 0;
+    }
+
+    .actions {
+      flex-direction: row;
+      justify-content: center;
+      gap: var(--space-3);
+    }
+  }
+
+  /* One sheet of A4: the photos, the facts and a code to scan. */
+  @media print {
+    :global(.masthead) {
+      padding: 0 0 7mm !important;
+    }
+
+    :global(.bar),
+    :global(footer),
+    :global(.skip-link),
+    .actions {
+      display: none !important;
+    }
+
+    :global(.sheet) {
+      width: 100% !important;
+      padding: 0 !important;
+    }
+
+    article,
+    .note {
+      padding: 0;
+    }
+
+    .note {
+      padding-bottom: 8mm;
+    }
+
+    .note::after {
+      display: none;
+    }
+
+    .note p {
+      max-width: 130mm;
+    }
+
+    .facts {
+      grid-template-columns: 3fr 2fr;
+      gap: 10mm;
+      padding: 8mm 0 0;
+      font-size: 10.5pt;
+    }
+
+    .contact {
+      display: flex;
+      justify-content: space-between;
+      gap: 5mm;
+    }
+
+    .contact a {
+      padding: 0;
+      text-decoration: none;
+    }
+
+    .on-paper {
+      display: block;
+      font-size: 8pt;
+      overflow-wrap: anywhere;
+    }
+
+    .code {
+      display: block;
+      flex: none;
+      width: 24mm;
+    }
+  }
+</style>

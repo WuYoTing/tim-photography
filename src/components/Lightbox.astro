@@ -12,6 +12,7 @@ const t = useTranslations(locale);
 
 {/* <dialog> keeps keyboard focus inside, blocks the page behind it and closes on Escape. */}
 <dialog id="lightbox" class="lightbox" aria-label={t("lightbox.label")} data-brand={siteConfig.brand}>
+  <div class="shade"></div>
   <p class="count"></p>
   <button class="close" type="button" aria-label={t("lightbox.close")}>
     <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
@@ -29,7 +30,9 @@ const t = useTranslations(locale);
         stroke-linejoin="round"></path>
     </svg>
   </button>
-  <div class="stage"></div>
+  <div class="stage">
+    <div class="strip"></div>
+  </div>
   <button class="next" type="button" aria-label={t("lightbox.next")}>
     <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true">
       <path
@@ -43,160 +46,15 @@ const t = useTranslations(locale);
   </button>
   <div class="info" aria-live="polite">
     <p class="title title-font"></p>
-    <p class="caption"></p>
+    {/* Leads to the page of the show, if there is one. */}
+    <p class="caption"><a></a></p>
     {/* Only for screen readers: announces what can be seen on the photo along with its title. */}
     <p class="description"></p>
   </div>
 </dialog>
 
 <script>
-  /** What this script keeps in the browser history while a photo is open. */
-  type LightboxState = { lightbox?: number } | null;
-
-  function setUpLightbox(dialog: HTMLDialogElement) {
-    const find = (selector: string) => dialog.querySelector<HTMLElement>(selector)!;
-    const stage = find(".stage");
-    const pageTitle = document.title;
-    const pictures = new Map<HTMLAnchorElement, HTMLPictureElement>();
-    let links: HTMLAnchorElement[] = [];
-    let current = 0;
-
-    const wrap = (index: number) => (index + links.length) % links.length;
-    const getOpenIndex = () => (history.state as LightboxState)?.lightbox;
-
-    /** Creating a picture also starts its download, which is how neighbours are preloaded. */
-    function getPicture(index: number): HTMLPictureElement {
-      const link = links[index];
-      const existing = pictures.get(link);
-      if (existing) return existing;
-
-      const { avif = "", fallback = "", sizes = "", width, height } = link.dataset;
-      const thumbnail = link.querySelector("img")!;
-
-      const source = document.createElement("source");
-      source.type = "image/avif";
-      source.sizes = sizes;
-      source.srcset = avif;
-
-      const image = document.createElement("img");
-      image.className = "protected-image";
-      image.alt = thumbnail.alt;
-      image.width = Number(width);
-      image.height = Number(height);
-      const ratio = image.width / image.height;
-      image.style.setProperty("--ratio", String(ratio));
-      // The thumbnail is already loaded, so show it until the large version arrives. One that was
-      // trimmed to another shape would make the photo jump.
-      const isWhole = Math.abs(thumbnail.naturalWidth / thumbnail.naturalHeight - ratio) < 0.02;
-      if (isWhole) image.style.backgroundImage = `url("${thumbnail.currentSrc}")`;
-
-      const picture = document.createElement("picture");
-      picture.append(source, image);
-      image.src = fallback;
-      pictures.set(link, picture);
-      return picture;
-    }
-
-    function show(index: number) {
-      current = index;
-      const { title = "", caption = "" } = links[index].dataset;
-      const picture = getPicture(index);
-      const image = picture.querySelector("img")!;
-      stage.replaceChildren(picture);
-      find(".title").textContent = title;
-      find(".caption").textContent = caption;
-      find(".description").textContent = image.alt;
-      find(".count").textContent = `${index + 1} / ${links.length}`;
-      document.title = `${title} | ${dialog.dataset.brand}`;
-
-      // The neighbours have to wait for this photo. On a slow connection it would otherwise share
-      // the line with them and take much longer to appear.
-      const loadNeighbours = () => {
-        if (!dialog.open || current !== index) return;
-        getPicture(wrap(index + 1));
-        getPicture(wrap(index - 1));
-      };
-      if (image.complete) loadNeighbours();
-      else image.addEventListener("load", loadNeighbours, { once: true });
-    }
-
-    // While a photo is open the address bar shows its own page, so it can be copied and shared,
-    // and the Back button closes the photo instead of leaving the gallery.
-    function open(index: number) {
-      history.pushState({ lightbox: index }, "", links[index].href);
-      dialog.showModal();
-      show(index);
-    }
-
-    function step(offset: number) {
-      const index = wrap(current + offset);
-      history.replaceState({ lightbox: index }, "", links[index].href);
-      show(index);
-    }
-
-    window.addEventListener("popstate", () => {
-      const index = getOpenIndex();
-      if (index === undefined || !links[index]) {
-        dialog.close();
-        return;
-      }
-      if (!dialog.open) dialog.showModal();
-      show(index);
-    });
-
-    dialog.addEventListener("close", () => {
-      document.title = pageTitle;
-      links[current]?.focus();
-      if (getOpenIndex() !== undefined) history.back();
-    });
-
-    document.addEventListener("click", (event) => {
-      if (!(event.target instanceof Element)) return;
-      const link = event.target.closest<HTMLAnchorElement>("a[data-photo]");
-      // Leave "open in a new tab" and similar clicks to the browser.
-      if (!link || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-      event.preventDefault();
-      // Looked up now, because the photos are put on the page by a script.
-      links = [...document.querySelectorAll<HTMLAnchorElement>("a[data-photo]")];
-      open(links.indexOf(link));
-    });
-
-    find(".close").addEventListener("click", () => dialog.close());
-    find(".prev").addEventListener("click", () => step(-1));
-    find(".next").addEventListener("click", () => step(1));
-    dialog.addEventListener("click", (event) => {
-      if (event.target === dialog || event.target === stage) dialog.close();
-    });
-    dialog.addEventListener("keydown", (event) => {
-      if (event.key === "ArrowLeft") step(-1);
-      if (event.key === "ArrowRight") step(1);
-    });
-
-    // Swipe sideways to change photo. A second finger means zooming, and so does moving around
-    // in a photo that is already zoomed in; neither should turn the page.
-    let swipeStart: { x: number; y: number } | null = null;
-    dialog.addEventListener(
-      "touchstart",
-      (event) => {
-        const isZoomed = (window.visualViewport?.scale ?? 1) > 1.01;
-        const [touch] = event.touches;
-        swipeStart =
-          event.touches.length === 1 && !isZoomed ? { x: touch.clientX, y: touch.clientY } : null;
-      },
-      { passive: true }
-    );
-    dialog.addEventListener("touchend", (event) => {
-      if (!swipeStart) return;
-      const [touch] = event.changedTouches;
-      const x = touch.clientX - swipeStart.x;
-      const y = touch.clientY - swipeStart.y;
-      swipeStart = null;
-      if (Math.abs(x) > 50 && Math.abs(x) > Math.abs(y) * 1.5) step(x < 0 ? 1 : -1);
-    });
-  }
-
-  const dialog = document.querySelector<HTMLDialogElement>("#lightbox");
-  if (dialog) setUpLightbox(dialog);
+  import "../scripts/lightbox";
 </script>
 
 <style is:global>
@@ -208,8 +66,15 @@ const t = useTranslations(locale);
     margin: 0;
     padding: 0;
     border: none;
-    background: #0b0b0b;
+    overflow: hidden;
+    background: none;
     color: #fff;
+    /* One finger moves the photo, see src/scripts/lightbox.ts. Two fingers still zoom. */
+    touch-action: pinch-zoom;
+  }
+
+  .lightbox.is-zoomed {
+    touch-action: auto;
   }
 
   .lightbox[open] {
@@ -220,6 +85,14 @@ const t = useTranslations(locale);
   }
 
   .lightbox::backdrop {
+    background: none;
+  }
+
+  /* The black behind the photo. It fades while the photo is on its way from or to the page. */
+  .lightbox .shade {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
     background: #0b0b0b;
   }
 
@@ -261,19 +134,27 @@ const t = useTranslations(locale);
 
   .lightbox .stage {
     grid-area: stage;
+    container-type: size;
+  }
+
+  .lightbox .strip {
     display: grid;
     place-items: center;
-    overflow: hidden;
-    container-type: size;
-    touch-action: pan-y pinch-zoom;
+    height: 100%;
   }
 
   .lightbox .stage picture {
     display: contents;
   }
 
+  /* It would take a row of its own, and the photo would no longer be in the middle. */
+  .lightbox .stage source {
+    display: none;
+  }
+
   /* As large as fits, whatever the photo's shape. */
   .lightbox .stage img {
+    grid-area: 1 / 1;
     width: min(100cqw, 100cqh * var(--ratio));
     height: auto;
     aspect-ratio: var(--ratio);
@@ -300,6 +181,18 @@ const t = useTranslations(locale);
   .lightbox .count {
     color: #b5b5b5;
     font-size: 0.875rem;
+  }
+
+  .lightbox .caption a[href] {
+    display: inline-block;
+    padding-block: 0.35rem;
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.35em;
+  }
+
+  .lightbox .caption a[href]:hover {
+    color: #fff;
   }
 
   .lightbox .description {

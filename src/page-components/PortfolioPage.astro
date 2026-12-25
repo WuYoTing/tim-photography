@@ -11,7 +11,7 @@ import {
   type Locale,
 } from "../i18n/utils";
 import BaseLayout from "../layouts/BaseLayout.astro";
-import { findPhoto, getPhotos } from "../utils/photos";
+import { findPhoto, getPhotos, getPortfolioPhotos, getShows, hasShowPage } from "../utils/photos";
 import { getSelections } from "../utils/selections";
 
 interface Props {
@@ -24,7 +24,8 @@ const { locale, categorySlug } = Astro.props;
 const t = useTranslations(locale);
 const category = categorySlug ? getCategory(categorySlug) : undefined;
 
-const hasPhotos = (await getPhotos(categorySlug)).length > 0;
+const hasPhotos = (await getPortfolioPhotos(categorySlug)).length > 0;
+const hasShows = (await getShows()).some(hasShowPage);
 const [firstSelection] = await getSelections();
 const sharePhoto = findPhoto(
   await getPhotos(),
@@ -81,6 +82,12 @@ const tabs = [
     ))}
   </nav>
 
+  {hasShows && (
+    <p class="by-show">
+      <a class="text-link" href={getLocalizedPath("/shows", locale)}>{t("shows.browse")}</a>
+    </p>
+  )}
+
   {hasPhotos ? (
     <div class="photos" data-gallery={categorySlug ?? ""}>
       {/* src/scripts/selection.ts replaces this with the visitor's own selection. */}
@@ -107,7 +114,7 @@ const tabs = [
     display: flex;
     flex-wrap: wrap;
     justify-content: center;
-    padding: 0 0.25rem var(--space-3);
+    padding: 0 0.25rem;
   }
 
   .category-tabs a {
@@ -131,6 +138,13 @@ const tabs = [
     text-decoration: none;
   }
 
+  .by-show {
+    margin: 0;
+    padding-bottom: var(--space-2);
+    font-size: 0.9375rem;
+    text-align: center;
+  }
+
   .photos {
     /* Keeps the footer out of sight while the photos are on their way. */
     min-height: 100svh;
@@ -146,7 +160,10 @@ const tabs = [
   @media (min-width: 768px) {
     .category-tabs {
       gap: 0.25rem;
-      padding-bottom: 2.4rem;
+    }
+
+    .by-show {
+      padding-bottom: 1.6rem;
     }
 
     .category-tabs a {

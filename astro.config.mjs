@@ -16,7 +16,8 @@ const getCharacters = (text) => [...new Set(text.match(/[\u3000-\u9fff\uff00-\uf
 /**
  * The Chinese text that is set in the title font. The complete font is several megabytes, so only
  * the characters that are used are downloaded: one small file for headings and category names, and
- * one for photo titles, which most pages do not need. The next build picks up new photo titles.
+ * one for the names of photos and shows, which most pages do not need. The next build picks up new
+ * names.
  */
 const headings = getCharacters(
   [
@@ -27,11 +28,11 @@ const headings = getCharacters(
     ...readFileSync("src/config/categories.ts", "utf8").match(/^ *label:.*$/gm),
   ].join("")
 );
-const photoTitles = getCharacters(
-  readdirSync("src/content/photos", { recursive: true, encoding: "utf8" })
+const names = getCharacters(
+  readdirSync("src/content", { recursive: true, encoding: "utf8" })
     .filter((file) => file.endsWith(".md"))
-    .map((file) => readFileSync(`src/content/photos/${file}`, "utf8"))
-    .map((text) => text.match(/^title:[\s\S]*?zh-TW:(.*)$/m)?.[1])
+    .map((file) => readFileSync(`src/content/${file}`, "utf8"))
+    .map((text) => text.match(/^(?:title|name):[\s\S]*?zh-TW:(.*)$/m)?.[1])
     .join("")
 ).filter((character) => !headings.includes(character));
 
@@ -69,7 +70,7 @@ export default defineConfig({
     },
     ...[
       { cssVariable: "--font-title-chinese", glyphs: headings },
-      { cssVariable: "--font-title-chinese-photos", glyphs: photoTitles },
+      { cssVariable: "--font-title-chinese-photos", glyphs: names },
     ].map(({ cssVariable, glyphs }) => ({
       provider: fontProviders.google(),
       name: "Noto Serif TC",

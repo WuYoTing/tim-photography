@@ -3,7 +3,7 @@ import { getImage } from "astro:assets";
 import type { HTMLAttributes } from "astro/types";
 import { getLocalizedPath, pickLocalized, type Locale } from "../i18n/utils";
 import { fitScreenSizes, getLargeImage } from "../utils/images";
-import { getPhotoPath, type Photo } from "../utils/photos";
+import { getCaption, getPhotoPath, getShowPath, hasShowPage, type Photo } from "../utils/photos";
 
 interface Props extends HTMLAttributes<"a"> {
   photo: Photo;
@@ -11,9 +11,26 @@ interface Props extends HTMLAttributes<"a"> {
   /** The widths to make, in pixels, from small to large. */
   widths: number[];
   sizes: string;
+  /** For the photos that visitors see first: they do not wait for the layout. */
+  isEager?: boolean;
+  /** Turned off on the page of the show itself. */
+  linksToShow?: boolean;
 }
 
-const { photo, locale, widths, sizes, class: className, ...attributes } = Astro.props;
+const {
+  photo,
+  locale,
+  widths,
+  sizes,
+  isEager = false,
+  linksToShow = true,
+  class: className,
+  ...attributes
+} = Astro.props;
+const { show } = photo;
+const showPath = linksToShow && show && hasShowPage(show) ? getShowPath(show) : undefined;
+// "auto" lets browsers that know it use the real width of a lazy image.
+const imageSizes = isEager ? sizes : `auto, ${sizes}`;
 
 const [large, avif, fallback] = await Promise.all([
   getLargeImage(photo.image),
@@ -30,7 +47,8 @@ const [large, avif, fallback] = await Promise.all([
   href={getLocalizedPath(getPhotoPath(photo), locale)}
   data-photo
   data-title={pickLocalized(photo.title, locale)}
-  data-caption={photo.caption && pickLocalized(photo.caption, locale)}
+  data-caption={getCaption(photo, locale)}
+  data-show={showPath && getLocalizedPath(showPath, locale)}
   data-avif={large.avif}
   data-fallback={large.fallback}
   data-width={large.width}
@@ -39,17 +57,17 @@ const [large, avif, fallback] = await Promise.all([
   data-astro-prefetch="false"
 >
   <picture>
-    {/* "auto" lets browsers that know it use the real width of a lazy image. */}
-    <source type="image/avif" srcset={avif.srcSet.attribute} sizes={`auto, ${sizes}`} />
+    <source type="image/avif" srcset={avif.srcSet.attribute} sizes={imageSizes} />
     <img
       class="protected-image"
       src={fallback.src}
       alt={pickLocalized(photo.alt, locale)}
       width={fallback.attributes.width}
       height={fallback.attributes.height}
-      loading="lazy"
+      loading={isEager ? "eager" : "lazy"}
+      fetchpriority={isEager ? "high" : undefined}
       decoding="async"
-      sizes={`auto, ${sizes}`}
+      sizes={imageSizes}
     />
   </picture>
   <slot />

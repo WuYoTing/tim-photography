@@ -42,10 +42,10 @@ npm run preview   # 預覽 build 產出
    alt:                    # 描述畫面，給螢幕閱讀器和搜尋引擎
      en: "A drummer playing the snare with brushes"
      zh-TW: "鼓手用鼓刷演奏小鼓"
-   caption:                # 選填：場地、活動、年份
+   caption:                # 選填：場地、活動、年份。屬於某一場演出的照片不用寫
      en: "Blue Note Taipei, 2026"
      zh-TW: "Blue Note Taipei・2026"
-   date: 2026-12-24        # 選填
+   date: 2026-12-24        # 選填，同上
    order: 10               # 數字越小排越前面
    featured: true          # 選填：這次抽到它的話，優先放在首頁
    ---
@@ -53,11 +53,46 @@ npm run preview   # 預覽 build 產出
 
 **請一定用這個指令加照片，不要直接複製原始檔。** 這個 repo 是公開的，放進來的檔案任何人都能下載。指令會把照片縮到長邊 2560px、清除相機資訊（包含 GPS）、寫入版權，再存到 `src/assets/photos/<分類>/`。
 
+## 新增一整場演出
+
+同一場的照片可以一次加完：
+
+```bash
+npm run show -- "H:\2026\20261206 - Our Music Stage - Netflix & Trio" DSC03020 DSC03158
+```
+
+資料夾名稱要是「日期 - 場地 - 團名」。指令會從裡面讀出日期、場地和團名，存成 `src/content/shows/2026-12-06-netflix-and-trio.md`，這一場的每張照片都從那裡取得說明，不用一張一張寫。剩下要寫的只有每張的標題和描述，一樣是把 `TODO` 換掉。
+
+- 之後再執行一次，新的照片會加到同一場。
+- 想自己取英文短名，或放到別的分類：`DSC03020=mallets-in-profile`、`DSC02548=details/painted-drums`。
+- 場地的中英文名稱在 `src/config/venues.ts`。那裡沒有的場地，指令會提醒你檢查。
+
+有兩張以上照片的場次會有自己的一頁，例如 `/zh-tw/shows/2026-12-06-netflix-and-trio/`，不受每次隨機 1/10 的影響：
+
+```yaml
+---
+name:                     # 團名或活動名稱
+  en: "Netflix & Trio"
+  zh-TW: "Netflix & Trio"
+venue:
+  en: "Our Music Stage, Taipei"
+  zh-TW: "Our Music Stage"
+date: 2026-12-06
+photos:                   # 依這個順序顯示，第一張是封面
+  - four-mallets
+  - drummer-in-orbit
+---
+```
+
+想讓某張照片只出現在那一場的頁面，不進作品集，就在照片的檔案裡加一行 `portfolio: false`。
+
 ## 常見修改
 
 | 想改什麼 | 改哪裡 |
 | --- | --- |
-| 首頁大圖、頁尾照片、每次隨機顯示多少照片、分享預覽圖、社群連結、拍攝場地清單 | `src/config/site.ts` |
+| 首頁大圖、頁尾照片、每次隨機顯示多少照片、分享預覽圖、社群連結 | `src/config/site.ts` |
+| 給主管看的一頁（`/one-sheet/`）放哪六張照片、要不要寫 Email | `src/config/site.ts` 的 `oneSheet` |
+| 場地的中英文名稱，以及哪些列在「拍攝過的場地」 | `src/config/venues.ts` |
 | 分類的名稱、說明與封面，新增分類 | `src/config/categories.ts`（在陣列加一筆即可，不用改版型） |
 | 頁面上的文字 | `src/i18n/zh-tw.json` 與 `src/i18n/en.json`，兩邊的 key 要一致 |
 | 顏色、間距、字級 | `src/styles/global.css` |

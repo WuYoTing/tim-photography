@@ -1,0 +1,110 @@
+---
+import Lightbox from "../components/Lightbox.astro";
+import PhotoGrid from "../components/PhotoGrid.astro";
+import {
+  formatDate,
+  getAbsoluteUrl,
+  getLocalizedPath,
+  pickLocalized,
+  useTranslations,
+  type Locale,
+} from "../i18n/utils";
+import BaseLayout from "../layouts/BaseLayout.astro";
+import {
+  getShowLabel,
+  getShowPath,
+  getShowPhotos,
+  getShows,
+  hasShowPage,
+  joinTexts,
+  type Show,
+} from "../utils/photos";
+
+interface Props {
+  show: Show;
+  locale: Locale;
+}
+
+const { show, locale } = Astro.props;
+const t = useTranslations(locale);
+
+const photos = await getShowPhotos(show);
+const [cover] = photos;
+const name = pickLocalized(show.name, locale);
+const venue = pickLocalized(show.venue, locale);
+const date = formatDate(show.date, locale);
+const title = getShowLabel(show, locale);
+const description = joinTexts([title, date, t("shows.photos", { count: photos.length })], locale);
+const hasOthers = (await getShows()).filter(hasShowPage).length > 1;
+const url = getAbsoluteUrl(getLocalizedPath(getShowPath(show), locale));
+
+const structuredData = [
+  { "@type": "ImageGallery", name: title, description, url },
+  {
+    "@type": "BreadcrumbList",
+    itemListElement: [
+      { name: t("portfolio.heading"), path: "/portfolio" },
+      { name: t("shows.heading"), path: "/shows" },
+      { name, path: getShowPath(show) },
+    ].map((item, position) => ({
+      "@type": "ListItem",
+      position: position + 1,
+      name: item.name,
+      item: getAbsoluteUrl(getLocalizedPath(item.path, locale)),
+    })),
+  },
+];
+---
+
+<BaseLayout
+  title={title}
+  description={description}
+  locale={locale}
+  path={getShowPath(show)}
+  shareImage={{ name: cover.slug, alt: pickLocalized(cover.alt, locale) }}
+  structuredData={structuredData}
+  sheet="wide"
+>
+  <div class="note">
+    <p class="label"><time datetime={show.date.toISOString().slice(0, 10)}>{date}</time></p>
+    <h1>{name}</h1>
+    <p>{venue}</p>
+  </div>
+
+  <div class="photos">
+    <PhotoGrid photos={photos} locale={locale} rowRatio={2.7} linksToShow={false} />
+  </div>
+
+  {hasOthers && (
+    <p class="others">
+      <a class="text-link" href={getLocalizedPath("/shows", locale)}>{t("shows.others")}</a>
+    </p>
+  )}
+</BaseLayout>
+
+<Lightbox locale={locale} />
+
+<style>
+  .note {
+    padding: var(--space-3) var(--space-2) var(--space-4);
+  }
+
+  .note h1 {
+    margin-top: 0.6rem;
+  }
+
+  .photos {
+    padding: 0 0.6rem;
+  }
+
+  .others {
+    margin: var(--space-3) 0 0;
+    text-align: center;
+  }
+
+  @media (min-width: 768px) {
+    .photos {
+      padding-inline: 2.6rem;
+    }
+  }
+</style>

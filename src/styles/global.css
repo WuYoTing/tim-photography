@@ -19,6 +19,9 @@
 
   --shadow-sheet: 18px 26px 60px rgb(0 0 0 / 0.16), 3px 5px 14px rgb(0 0 0 / 0.07);
   --shadow-print: 14px 20px 36px rgb(0 0 0 / 0.3), 3px 5px 10px rgb(0 0 0 / 0.14);
+  /* A loose print below the mouse, and one that is held. */
+  --shadow-lifted: 20px 30px 52px rgb(0 0 0 / 0.36), 4px 7px 14px rgb(0 0 0 / 0.16);
+  --shadow-held: 26px 38px 60px rgb(0 0 0 / 0.38), 6px 10px 18px rgb(0 0 0 / 0.16);
 
   --font-sans: var(--font-jost);
   /* Handwriting for English, a light Ming typeface for Chinese. The Chinese fonts are only there on
@@ -48,25 +51,49 @@
   color-scheme: dark;
 
   --color-canvas: #111112;
-  --color-sheet: #1b1b1d;
-  --color-placeholder: #2a2a2d;
+  --color-sheet: #28282b;
+  --color-placeholder: #3a3a3e;
   --color-text: #ececee;
-  --color-text-muted: #a6a6ab;
-  --color-line: #333336;
-  --color-field-line: #7e7e84;
+  --color-text-muted: #b1b1b7;
+  --color-line: #45454a;
+  --color-field-line: #8d8d94;
   --color-button: #f1f1f3;
   --color-button-text: #1c1c1e;
   --color-error: #ff9a91;
   --color-success: #8bd09b;
 
-  --shadow-sheet: 18px 26px 60px rgb(0 0 0 / 0.6), 3px 5px 14px rgb(0 0 0 / 0.4);
-  --shadow-print: 14px 20px 36px rgb(0 0 0 / 0.65), 3px 5px 10px rgb(0 0 0 / 0.45);
+  /* A shadow alone can hardly be seen on something dark. A thin light edge shows where one paper
+     ends and the next one begins. */
+  --edge: 0 0 0 1px rgb(255 255 255 / 0.15);
+  --shadow-sheet: 0 0 0 1px rgb(255 255 255 / 0.06), 18px 26px 60px rgb(0 0 0 / 0.7),
+    3px 5px 14px rgb(0 0 0 / 0.5);
+  --shadow-print: var(--edge), 14px 20px 36px rgb(0 0 0 / 0.72), 3px 5px 10px rgb(0 0 0 / 0.5);
+  --shadow-lifted: var(--edge), 20px 30px 52px rgb(0 0 0 / 0.76), 4px 7px 14px rgb(0 0 0 / 0.5);
+  --shadow-held: var(--edge), 26px 38px 60px rgb(0 0 0 / 0.8), 6px 10px 18px rgb(0 0 0 / 0.5);
 }
 
 @media (min-width: 768px) {
   :root {
     --sheet: clamp(40rem, 68vw, 72.5rem);
     --column: clamp(27.5rem, 38vw, 40rem);
+  }
+}
+
+@media print {
+  :root[data-theme] {
+    color-scheme: light;
+
+    --color-canvas: #ffffff;
+    --color-sheet: #ffffff;
+    --color-text: #232325;
+    --color-text-muted: #56565a;
+    --color-line: #dcdcdf;
+    --shadow-sheet: none;
+    --shadow-print: none;
+  }
+
+  @page {
+    margin: 12mm;
   }
 }
 

@@ -28,7 +28,7 @@ const navItems = [
 /** "page" for the current page, "true" for the section it belongs to. */
 function getCurrent(itemPath: string) {
   if (path === itemPath) return "page";
-  const isPhoto = path.startsWith("/portfolio/") || path.startsWith("/photo/");
+  const isPhoto = ["/portfolio/", "/photo/", "/shows"].some((start) => path.startsWith(start));
   return itemPath === "/portfolio" && isPhoto ? "true" : undefined;
 }
 ---

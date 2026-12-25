@@ -1,6 +1,6 @@
 import { categories } from "../config/categories";
 import { siteConfig } from "../config/site";
-import { getPhotos, type Photo } from "./photos";
+import { getPortfolioPhotos, type Photo } from "./photos";
 
 /*
  * Visitors never see the whole library. When the site is built, it is dealt out like a pack of
@@ -51,7 +51,7 @@ function deal(photos: Photo[], round: number): Photo[][] {
 
 /** Every selection a visitor can get. Within one round, no photo of a large category repeats. */
 export async function getSelections(): Promise<Photo[][]> {
-  const photos = await getPhotos();
+  const photos = await getPortfolioPhotos();
   return Array.from({ length: siteConfig.selections.rounds }, (_, round) =>
     deal(photos, round + 1)
   ).flat();

@@ -1,0 +1,17 @@
+---
+import ShowPage from "../../../page-components/ShowPage.astro";
+import { getShows, hasShowPage, type Show } from "../../../utils/photos";
+
+export async function getStaticPaths() {
+  const shows = (await getShows()).filter(hasShowPage);
+  return shows.map((show) => ({ params: { slug: show.slug }, props: { show } }));
+}
+
+interface Props {
+  show: Show;
+}
+
+const { show } = Astro.props;
+---
+
+<ShowPage show={show} locale="zh-tw" />

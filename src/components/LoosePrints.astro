@@ -26,7 +26,7 @@ const t = useTranslations(locale);
 
 {/* Photos that lie over the edges of the sheet, and that visitors can pick up and move. Belongs
     inside an element with class "column". src/scripts/selection.ts puts the photos in. */}
-<div class:list={["loose", { "hide-on-phones": hideOnPhones }]}>
+<div class:list={["loose", { "hide-on-phones": hideOnPhones }]} data-tidy={t("prints.tidy")}>
   {prints.map(({ shape, side, top, width, offset }, index) => (
     <div
       class:list={["print", side]}
@@ -72,6 +72,31 @@ const t = useTranslations(locale);
     }
   }
 
+  /** Appears while a print that has been moved is on screen, and puts them all back. */
+  const tidyButton = document.createElement("button");
+  tidyButton.type = "button";
+  tidyButton.className = "tidy";
+  tidyButton.textContent = document.querySelector<HTMLElement>(".loose")?.dataset.tidy ?? "";
+  tidyButton.addEventListener("click", () => {
+    movable.filter(({ isMoved }) => isMoved()).forEach(({ putBack }, index) => putBack(index * 45));
+  });
+
+  const onScreen = new Set<Element>();
+  const screenWatcher = new IntersectionObserver((entries) => {
+    for (const { target, isIntersecting } of entries) {
+      if (isIntersecting) onScreen.add(target);
+      else onScreen.delete(target);
+    }
+    updateTidyButton();
+  });
+
+  function updateTidyButton() {
+    const isNeeded = movable.some(({ print, isMoved }) => isMoved() && onScreen.has(print));
+    if (isNeeded && !tidyButton.isConnected) document.body.append(tidyButton);
+    tidyButton.classList.toggle("is-needed", isNeeded);
+    tidyButton.inert = !isNeeded;
+  }
+
   function makeMovable(print: HTMLElement) {
     const table = print.closest<HTMLElement>(".canvas")!;
     // Where the print lies now, measured from where the page put it.
@@ -89,6 +114,7 @@ const t = useTranslations(locale);
     let ignoresClicks = false;
     let holdTimer = 0;
     let frame = 0;
+    let wayBack: Animation | undefined;
 
     // Browsers apply these before `scale` and `transform`, so a print that is held and therefore a
     // little larger still moves exactly as far as the pointer.
@@ -101,6 +127,7 @@ const t = useTranslations(locale);
       isHeld = true;
       clearTimeout(holdTimer);
       cancelAnimationFrame(frame);
+      wayBack?.cancel();
       print.setPointerCapture(pointer.id);
       print.classList.add("is-held");
       putOnTop(print);
@@ -132,6 +159,7 @@ const t = useTranslations(locale);
     function drop() {
       isHeld = false;
       print.classList.remove("is-held");
+      updateTidyButton();
       if (isCalm.matches) return;
 
       const restingAngle = clamp(speedX * 6, -5, 5);
@@ -217,9 +245,13 @@ const t = useTranslations(locale);
     print.addEventListener(
       "click",
       (event) => {
-        if (!ignoresClicks) return;
-        event.preventDefault();
-        event.stopImmediatePropagation();
+        if (ignoresClicks) {
+          event.preventDefault();
+          event.stopImmediatePropagation();
+          return;
+        }
+        // The viewer is about to pick it up, and will put it back on top of the others.
+        putOnTop(print);
       },
       { capture: true }
     );
@@ -231,21 +263,33 @@ const t = useTranslations(locale);
       passive: false,
     });
 
-    // Another screen width means another layout, so everything goes back to its place.
-    let width = innerWidth;
-    window.addEventListener("resize", () => {
-      if (innerWidth === width) return;
-      width = innerWidth;
+    /** Without a delay it is back in its place at once. */
+    function putBack(delay?: number) {
       cancelAnimationFrame(frame);
+      const { translate, rotate } = print.style;
       x = y = angle = speedX = speedY = 0;
       print.style.translate = print.style.rotate = "";
-    });
+      if (delay !== undefined && !isCalm.matches) {
+        const options = { duration: 520, easing: "cubic-bezier(0.3, 0.8, 0.3, 1)" };
+        wayBack = print.animate([{ translate, rotate }, {}], { ...options, delay, fill: "backwards" });
+      }
+      updateTidyButton();
+    }
+
+    print.classList.add("is-movable");
+    screenWatcher.observe(print);
+    return { print, isMoved: () => x !== 0 || y !== 0, putBack };
   }
 
-  for (const print of prints) {
-    makeMovable(print);
-    print.classList.add("is-movable");
-  }
+  const movable = prints.map(makeMovable);
+
+  // Another screen width means another layout, so everything goes back to its place.
+  let width = innerWidth;
+  window.addEventListener("resize", () => {
+    if (innerWidth === width) return;
+    width = innerWidth;
+    for (const { putBack } of movable) putBack();
+  });
 
   try {
     if (localStorage.getItem("prints-moved")) hideHint();
@@ -305,7 +349,7 @@ const t = useTranslations(locale);
   .is-held {
     cursor: grabbing;
     scale: 1.05;
-    box-shadow: 26px 38px 60px rgb(0 0 0 / 0.38), 6px 10px 18px rgb(0 0 0 / 0.16);
+    box-shadow: var(--shadow-held);
   }
 
   /* Only of use when the script runs. */
@@ -330,6 +374,34 @@ const t = useTranslations(locale);
 
   .hint.is-done {
     opacity: 0;
+  }
+
+  /* The script puts it at the end of the page. */
+  :global(.tidy) {
+    position: fixed;
+    inset: auto auto max(1rem, env(safe-area-inset-bottom)) 50%;
+    z-index: 30;
+    min-height: 44px;
+    padding: 0.4rem 1.4rem;
+    border: 0;
+    border-radius: 999px;
+    background: rgb(250 250 252 / 0.94);
+    box-shadow: 4px 8px 20px rgb(0 0 0 / 0.26), 0 0 0 1px rgb(0 0 0 / 0.06);
+    color: #232325;
+    font: inherit;
+    font-size: 0.9375rem;
+    letter-spacing: 0.06em;
+    cursor: pointer;
+    opacity: 0;
+    visibility: hidden;
+    translate: -50% 0.6rem;
+    transition: opacity 0.25s ease, translate 0.25s ease, visibility 0.25s;
+  }
+
+  :global(.tidy.is-needed) {
+    opacity: 1;
+    visibility: visible;
+    translate: -50% 0;
   }
 
   @media (min-width: 768px) {
@@ -371,7 +443,7 @@ const t = useTranslations(locale);
   @media (hover: hover) {
     .is-movable:not(.is-held):hover {
       scale: 1.025;
-      box-shadow: 20px 30px 52px rgb(0 0 0 / 0.36), 4px 7px 14px rgb(0 0 0 / 0.16);
+      box-shadow: var(--shadow-lifted);
     }
   }
 

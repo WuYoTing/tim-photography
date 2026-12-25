@@ -3,7 +3,7 @@ import { Picture } from "astro:assets";
 import profileImage from "../assets/profile.jpg";
 import Lightbox from "../components/Lightbox.astro";
 import LoosePrints from "../components/LoosePrints.astro";
-import { siteConfig } from "../config/site";
+import { listedVenues } from "../config/venues";
 import { getLocalizedPath, pickLocalized, useTranslations, type Locale } from "../i18n/utils";
 import BaseLayout from "../layouts/BaseLayout.astro";
 import { PROFILE_SHARE_IMAGE } from "../utils/images";
@@ -56,7 +56,7 @@ const t = useTranslations(locale);
     <div class="note">
       <h2>{t("about.venuesHeading")}</h2>
       <ul>
-        {siteConfig.venues.map((venue) => <li>{pickLocalized(venue, locale)}</li>)}
+        {listedVenues.map((venue) => <li>{pickLocalized(venue, locale)}</li>)}
       </ul>
     </div>
 

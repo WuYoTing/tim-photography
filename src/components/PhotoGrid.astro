@@ -2,35 +2,68 @@
 import PhotoLink from "./PhotoLink.astro";
 import { pickLocalized, type Locale } from "../i18n/utils";
 import type { Photo } from "../utils/photos";
+import { splitIntoRows } from "../utils/rows";
 
 interface Props {
   photos: Photo[];
   locale: Locale;
+  /**
+   * For a fixed set of photos: every row is filled from edge to edge, and on larger screens this is
+   * about how wide a row is compared with its height.
+   */
+  rowRatio?: number;
+  linksToShow?: boolean;
 }
 
-const { photos, locale } = Astro.props;
+const { photos, locale, rowRatio, linksToShow } = Astro.props;
+const hasFixedRows = rowRatio !== undefined;
 
-const items = photos.map((photo) => {
-  const ratio = photo.image.width / photo.image.height;
+const ratios = photos.map(({ image }) => image.width / image.height);
+// On phones, two tall photos beside each other or a wide one by itself.
+const phoneRows = splitIntoRows(ratios, 1.25);
+const wideRows = splitIntoRows(ratios, rowRatio ?? 1);
+
+const items = photos.map((photo, index) => {
+  const ratio = ratios[index];
   const isLandscape = ratio > 1;
+  const phone = phoneRows[index];
+  const wide = wideRows[index];
   return {
     photo,
-    ratio,
     widths: isLandscape ? [480, 800, 1280] : [360, 720, 1080],
-    // Estimated from the row heights in the styles below.
-    sizes: [
-      `(min-width: 1200px) ${Math.round(ratio * 380)}px`,
-      `(min-width: 768px) ${Math.round(ratio * 330)}px`,
-      isLandscape ? "100vw" : "55vw",
-    ].join(", "),
+    sizes: hasFixedRows
+      ? `(min-width: 768px) ${Math.round(wide.share * 92)}vw, ${Math.round(phone.share * 92)}vw`
+      : // Estimated from the row heights in the styles below.
+        [
+          `(min-width: 1200px) ${Math.round(ratio * 380)}px`,
+          `(min-width: 768px) ${Math.round(ratio * 330)}px`,
+          isLandscape ? "100vw" : "55vw",
+        ].join(", "),
+    style: [
+      `--ratio: ${ratio.toFixed(4)}`,
+      ...(hasFixedRows
+        ? [
+            `--phone: ${phone.share.toFixed(4)}; --phone-gaps: ${phone.count - 1}`,
+            `--wide: ${wide.share.toFixed(4)}; --wide-gaps: ${wide.count - 1}`,
+          ]
+        : []),
+    ].join("; "),
   };
 });
 ---
 
-<ul class="photo-grid">
-  {items.map(({ photo, ratio, widths, sizes }) => (
-    <li style={`--ratio: ${ratio.toFixed(4)}`} data-category={photo.category.slug}>
-      <PhotoLink class="photo" photo={photo} locale={locale} widths={widths} sizes={sizes}>
+<ul class:list={["photo-grid", { "has-fixed-rows": hasFixedRows }]}>
+  {items.map(({ photo, widths, sizes, style }, index) => (
+    <li style={style} data-category={photo.category.slug}>
+      <PhotoLink
+        class="photo"
+        photo={photo}
+        locale={locale}
+        widths={widths}
+        sizes={sizes}
+        isEager={hasFixedRows && index < 2}
+        linksToShow={linksToShow}
+      >
         <span class="photo-title title-font" aria-hidden="true">
           {pickLocalized(photo.title, locale)}
         </span>
@@ -48,12 +81,13 @@ const items = photos.map((photo) => {
    */
   .photo-grid {
     --row-height: 200px;
+    --gap: 7px;
     list-style: none;
     margin: 0;
     padding: 0;
     display: flex;
     flex-wrap: wrap;
-    gap: 7px;
+    gap: var(--gap);
   }
 
   .photo-grid::after {
@@ -63,6 +97,18 @@ const items = photos.map((photo) => {
 
   .photo-grid li {
     flex: calc(var(--ratio) * 100) 1 calc(var(--ratio) * var(--row-height));
+  }
+
+  /* Here the rows have been worked out in advance. A hair less than the full width, because a row
+     that is too wide by a rounding error would lose its last photo to the next one. */
+  .photo-grid.has-fixed-rows::after {
+    display: none;
+  }
+
+  .photo-grid.has-fixed-rows li {
+    --share: var(--phone);
+    --gaps: var(--phone-gaps);
+    flex: 1 1 calc((100% - var(--gaps) * var(--gap)) * var(--share) - 0.05px);
   }
 
   .photo {
@@ -86,7 +132,19 @@ const items = photos.map((photo) => {
   @media (min-width: 768px) {
     .photo-grid {
       --row-height: 260px;
-      gap: 8px;
+      --gap: 8px;
+    }
+
+    .photo-grid.has-fixed-rows li {
+      --share: var(--wide);
+      --gaps: var(--wide-gaps);
+    }
+  }
+
+  @media print {
+    .photo-grid.has-fixed-rows li {
+      --share: var(--wide);
+      --gaps: var(--wide-gaps);
     }
   }
 

@@ -22,10 +22,25 @@ const photos = defineCollection({
       image: image(),
       alt: localizedText,
       featured: z.boolean().default(false),
+      /** false: only shown on the page of its show, never in the portfolio. */
+      portfolio: z.boolean().default(true),
+      /** Photos of a show get both of these from the show. */
       date: z.coerce.date().optional(),
       caption: localizedText.optional(),
       order: z.number().default(999),
     }),
 });
 
-export const collections = { photos };
+/** One file per show: src/content/shows/<date>-<short-name>.md. */
+const shows = defineCollection({
+  loader: glob({ pattern: "*.md", base: "./src/content/shows" }),
+  schema: z.object({
+    name: localizedText,
+    venue: localizedText,
+    date: z.coerce.date(),
+    /** The slugs of its photos, in the order of the page. The first one is the cover. */
+    photos: z.array(z.string()).min(1),
+  }),
+});
+
+export const collections = { photos, shows };

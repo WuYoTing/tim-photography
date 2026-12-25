@@ -1,5 +1,6 @@
 ---
 import { siteConfig } from "../config/site";
+import PhotoLink from "../components/PhotoLink.astro";
 import {
   getAbsoluteUrl,
   getLocalizedPath,
@@ -9,7 +10,14 @@ import {
 } from "../i18n/utils";
 import BaseLayout from "../layouts/BaseLayout.astro";
 import { fitScreenSizes, getLargeImage } from "../utils/images";
-import { getPhotoPath, type Photo } from "../utils/photos";
+import {
+  getCaption,
+  getPhotoPath,
+  getShowPath,
+  getShowPhotos,
+  hasShowPage,
+  type Photo,
+} from "../utils/photos";
 
 interface Props {
   photo: Photo;
@@ -21,11 +29,19 @@ const t = useTranslations(locale);
 
 const title = pickLocalized(photo.title, locale);
 const alt = pickLocalized(photo.alt, locale);
-const caption = photo.caption && pickLocalized(photo.caption, locale);
+const caption = getCaption(photo, locale);
 const categoryLabel = pickLocalized(photo.category.label, locale);
 const categoryPath = getLocalizedPath(`/portfolio/${photo.category.slug}`, locale);
 const contactPath = getLocalizedPath("/contact", locale);
 const large = await getLargeImage(photo.image);
+
+// Whoever gets a link to a photo knows the band and the venue, but not what Tim called the photo.
+const place = caption?.replace(/[・,] ?\d{4}$/, "");
+const fullTitle = place ? `${title}${locale === "zh-tw" ? "｜" : " | "}${place}` : title;
+
+const show = photo.show && hasShowPage(photo.show) ? photo.show : undefined;
+const showPath = show && getLocalizedPath(getShowPath(show), locale);
+const others = show ? (await getShowPhotos(show)).filter(({ slug }) => slug !== photo.slug) : [];
 
 const structuredData = [
   {
@@ -34,7 +50,7 @@ const structuredData = [
     description: alt,
     caption,
     contentUrl: getAbsoluteUrl(large.fallback),
-    dateCreated: photo.date?.toISOString().slice(0, 10),
+    dateCreated: (photo.show?.date ?? photo.date)?.toISOString().slice(0, 10),
     creator: {
       "@type": "Person",
       name: siteConfig.name,
@@ -61,7 +77,7 @@ const structuredData = [
 ---
 
 <BaseLayout
-  title={title}
+  title={fullTitle}
   description={caption ? `${alt} (${caption})` : alt}
   locale={locale}
   path={getPhotoPath(photo)}
@@ -87,6 +103,22 @@ const structuredData = [
       {caption && <p>{caption}</p>}
       <a class="text-link" href={categoryPath}>{categoryLabel}</a>
     </div>
+
+    {show && (
+      <aside aria-label={t("shows.sameShow")}>
+        <p class="label">{t("shows.sameShow")}</p>
+        <ul>
+          {others.slice(0, 5).map((other) => (
+            <li style={`--ratio: ${(other.image.width / other.image.height).toFixed(4)}`}>
+              <PhotoLink photo={other} locale={locale} widths={[240, 480]} sizes="15rem" />
+            </li>
+          ))}
+        </ul>
+        <a class="text-link" href={showPath}>
+          {t("shows.seeShow", { count: others.length + 1 })}
+        </a>
+      </aside>
+    )}
   </article>
 </BaseLayout>
 
@@ -109,9 +141,46 @@ const structuredData = [
     height: auto;
   }
 
+  aside {
+    padding: var(--space-3) var(--space-2) var(--space-2);
+    text-align: center;
+  }
+
+  aside .label {
+    margin: 0;
+  }
+
+  aside ul {
+    --height: 7.25rem;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 7px;
+    margin: var(--space-2) 0 var(--space-1);
+    padding: 0;
+    list-style: none;
+  }
+
+  aside li {
+    width: calc(var(--height) * var(--ratio));
+    height: var(--height);
+    background: var(--color-placeholder);
+  }
+
+  aside :global(img) {
+    width: 100%;
+    height: var(--height);
+    object-fit: cover;
+  }
+
   @media (min-width: 768px) {
     .photo img {
       width: min(100vw - 7rem, 80rem, 76svh * var(--ratio));
+    }
+
+    aside ul {
+      --height: 10rem;
+      gap: 8px;
     }
   }
 </style>

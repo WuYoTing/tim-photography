@@ -2,7 +2,7 @@
 import Lightbox from "../components/Lightbox.astro";
 import LoosePrints from "../components/LoosePrints.astro";
 import { siteConfig } from "../config/site";
-import { pickLocalized, useTranslations, type Locale } from "../i18n/utils";
+import { getLocalizedPath, pickLocalized, useTranslations, type Locale } from "../i18n/utils";
 import BaseLayout from "../layouts/BaseLayout.astro";
 import { findPhoto, getPhotos } from "../utils/photos";
 
@@ -35,6 +35,7 @@ const shootTypes = [
     <div class="note">
       <h1>{t("contact.heading")}</h1>
       <p>{t("contact.intro")}</p>
+      <a class="text-link" href={getLocalizedPath("/one-sheet", locale)}>{t("oneSheet.link")}</a>
     </div>
 
     {/* The action and method are used only when JavaScript is unavailable. Without them the

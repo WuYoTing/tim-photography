@@ -28,7 +28,8 @@
     "categoriesHeading": "Browse by subject"
   },
   "prints": {
-    "dragHint": "Drag me"
+    "dragHint": "Drag me",
+    "tidy": "Tidy up"
   },
   "portfolio": {
     "title": "Portfolio",
@@ -37,6 +38,17 @@
     "filterLabel": "Photo categories",
     "filterAll": "All",
     "comingSoon": "More coming soon."
+  },
+  "shows": {
+    "title": "Live Shows in Taipei, Night by Night",
+    "description": "One page for every show: the photos of a single night, from jazz clubs to concert stages.",
+    "heading": "Show by show",
+    "text": "Open a show to see the photos of that day.",
+    "photos": "{count} photos",
+    "sameShow": "From the same show",
+    "seeShow": "See all {count} photos of this show",
+    "browse": "Browse by show",
+    "others": "Other shows"
   },
   "lightbox": {
     "label": "Photo viewer",
@@ -80,6 +92,20 @@
     "success": "Thanks, your message has been sent. I'll get back to you soon.",
     "error": "Something went wrong sending your message. Please try again or reach out on Instagram.",
     "socialFallback": "You can also reach me directly on"
+  },
+  "oneSheet": {
+    "title": "Tim, Live Music Photographer in Taipei",
+    "description": "Six photos, the venues and how to get in touch, on one page to pass on or print.",
+    "heading": "Tim, live music photographer in Taipei",
+    "intro": "I'm a photographer based in Taipei, Taiwan. In 2026 I photographed around 80 shows, from jazz clubs and jam sessions to festivals.",
+    "shootsLabel": "What I shoot",
+    "shoots": "Live shows and concerts, events and parties, portraits",
+    "contactLabel": "Contact",
+    "scan": "More photos and the contact form",
+    "share": "Send to someone",
+    "copied": "Link copied",
+    "print": "Print or save as PDF",
+    "link": "One page to show your team"
   },
   "notFound": {
     "heading": "Page not found",

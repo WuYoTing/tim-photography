@@ -56,6 +56,14 @@ export function getAbsoluteUrl(path: string): string {
   return new URL(path, import.meta.env.SITE).href;
 }
 
+/** For example "3 September 2026" or "2026.9.3". */
+export function formatDate(date: Date, locale: Locale): string {
+  if (locale === "zh-tw") {
+    return [date.getUTCFullYear(), date.getUTCMonth() + 1, date.getUTCDate()].join(".");
+  }
+  return new Intl.DateTimeFormat("en-GB", { dateStyle: "long", timeZone: "UTC" }).format(date);
+}
+
 /** Picks the text for the current language out of a { en, "zh-TW" } pair. */
 export function pickLocalized(value: { en: string; "zh-TW": string }, locale: Locale): string {
   return locale === "zh-tw" ? value["zh-TW"] : value.en;
