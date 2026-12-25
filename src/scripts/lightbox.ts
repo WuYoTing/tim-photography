@@ -102,7 +102,11 @@ function setUpLightbox(dialog: HTMLDialogElement) {
     const showLink = document.createElement("a");
     showLink.href = showPath;
     showLink.textContent = caption;
-    find(".caption").replaceChildren(showPath ? showLink : caption);
+    const captionLine = find(".caption");
+    const hadFocus = captionLine.contains(document.activeElement);
+    captionLine.replaceChildren(showPath ? showLink : caption);
+    // Without this the arrow keys would stop working for someone who has just tabbed to that link.
+    if (hadFocus) (showPath ? showLink : find(".next")).focus();
     find(".description").textContent = image.alt;
     find(".count").textContent = `${index + 1} / ${links.length}`;
     document.title = `${title} | ${dialog.dataset.brand}`;
