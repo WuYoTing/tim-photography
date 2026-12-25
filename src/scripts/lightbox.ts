@@ -26,7 +26,6 @@ function setUpLightbox(dialog: HTMLDialogElement) {
   const controls = [...dialog.children].filter(
     (element): element is HTMLElement => element !== stage && element !== shade
   );
-  const showLink = find(".caption a");
   const isCalm = matchMedia("(prefers-reduced-motion: reduce)");
   const pageTitle = document.title;
   const pictures = new Map<HTMLAnchorElement, HTMLPictureElement>();
@@ -99,9 +98,11 @@ function setUpLightbox(dialog: HTMLDialogElement) {
     takeFromPage(links[index]);
 
     find(".title").textContent = title;
+    // It leads to the page of the show, if there is one.
+    const showLink = document.createElement("a");
+    showLink.href = showPath;
     showLink.textContent = caption;
-    if (showPath) showLink.setAttribute("href", showPath);
-    else showLink.removeAttribute("href");
+    find(".caption").replaceChildren(showPath ? showLink : caption);
     find(".description").textContent = image.alt;
     find(".count").textContent = `${index + 1} / ${links.length}`;
     document.title = `${title} | ${dialog.dataset.brand}`;

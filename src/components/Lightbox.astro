@@ -46,8 +46,7 @@ const t = useTranslations(locale);
   </button>
   <div class="info" aria-live="polite">
     <p class="title title-font"></p>
-    {/* Leads to the page of the show, if there is one. */}
-    <p class="caption"><a></a></p>
+    <p class="caption"></p>
     {/* Only for screen readers: announces what can be seen on the photo along with its title. */}
     <p class="description"></p>
   </div>
@@ -183,7 +182,7 @@ const t = useTranslations(locale);
     font-size: 0.875rem;
   }
 
-  .lightbox .caption a[href] {
+  .lightbox .caption a {
     display: inline-block;
     padding-block: 0.35rem;
     text-decoration: underline;
@@ -191,7 +190,7 @@ const t = useTranslations(locale);
     text-underline-offset: 0.35em;
   }
 
-  .lightbox .caption a[href]:hover {
+  .lightbox .caption a:hover {
     color: #fff;
   }
 
