@@ -39,7 +39,7 @@ export const siteConfig = {
       "light-across-the-bars",
     ],
     /** Shown there when it is filled in. Anyone can read it, and so can programs that send spam. */
-    email: "",
+    email: "hakosaki314@gmail.com",
   },
   social: {
     instagram: "https://www.instagram.com/hakosaki.stage/",

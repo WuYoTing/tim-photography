@@ -10,4 +10,7 @@ photos:
   - over-the-shoulder
   - an-open-hand
   - inside-the-piano
+  - in-the-groove
+  - a-quiet-smile
+  - yellow-headstock
 ---

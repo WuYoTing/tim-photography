@@ -10,4 +10,7 @@ photos:
   - four-mallets
   - drummer-in-orbit
   - light-across-the-bars
+  - red-curtain
+  - before-the-downbeat
+  - bass-in-motion
 ---
