@@ -11,6 +11,8 @@ photos:
   - drummer-in-orbit
   - light-across-the-bars
   - red-curtain
+  - two-keyboards
   - before-the-downbeat
+  - between-songs
   - bass-in-motion
 ---
