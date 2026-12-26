@@ -41,8 +41,16 @@ jobs:
       - name: Check types and translations
         run: npm run check
 
+      # The build downloads fonts, which can fail for a moment, so it gets a second try. When that
+      # fails as well, the end of the log is shown on the page of the run, where anyone can read it.
       - name: Build
-        run: npm run build
+        shell: bash
+        run: |
+          build() { npm run build 2>&1 | tee build.log; }
+          if build || { sleep 20; build; }; then exit 0; fi
+          reason=$(sed 's/\x1b\[[0-9;]*m//g' build.log | grep -v '▶' | tail -n 15)
+          echo "::error title=Build failed::${reason//$'\n'/%0A}"
+          exit 1
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v5
